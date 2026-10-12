@@ -93,43 +93,17 @@
             </div>
         </div>
 
-        <!-- Datos de tu organización -->
+        <!-- Datos de tu organización: solo si hay algo para mostrar o para cargar -->
+        @if (MostrarDatosOrganizacion)
+        {
         <div class="ca-card">
             <div class="ca-card-header">
                 <span class="ca-icon ca-icon-orange"><i class="bi bi-building-gear"></i></span>
                 <h3>Datos de tu organización</h3>
-                @if (columnas is not null && columnas.Count > 0)
-                {
-                    <span class="header-count">@columnas.Count</span>
-                }
+                <span class="header-count">@columnas!.Count</span>
             </div>
 
-            @if (cargandoColumnas)
-            {
-                <div class="text-center my-4">
-                    <div class="spinner-border" role="status">
-                        <span class="visually-hidden">Cargando...</span>
-                    </div>
-                </div>
-            }
-            else if (columnas is null || columnas.Count == 0)
-            {
-                <div class="inline-empty">
-                    <i class="bi bi-card-list"></i>
-                    <span>
-                        Tu organización todavía no definió campos propios.
-                        @if (esAdmin)
-                        {
-                            <text> Se crean en </text><a href="/organizacion">Organización</a><text>.</text>
-                        }
-                        else
-                        {
-                            <text> Pedile a un administrador de tu organización que los cree.</text>
-                        }
-                    </span>
-                </div>
-            }
-            else if (puedeAnotar)
+            @if (puedeAnotar)
             {
                 <dl class="data-list">
                     @foreach (var c in columnas)
@@ -163,6 +137,7 @@
                 </dl>
             }
         </div>
+        }
 
         @* Galería: sólo si hay algo más allá de la foto principal. *@
         @if (Galeria.Count > 1)
@@ -184,26 +159,17 @@
             </div>
         }
 
-        <!-- Historial de verificaciones -->
+        <!-- Historial de verificaciones: solo si hubo alguna. El botón de
+             verificar está en el encabezado de la página, no acá. -->
+        @if (animal.Verificaciones is not null && animal.Verificaciones.Count > 0)
+        {
         <div class="ca-card">
             <div class="ca-card-header">
                 <span class="ca-icon ca-icon-green"><i class="bi bi-shield-check"></i></span>
                 <h3>Verificaciones</h3>
-                @if (animal.Verificaciones is not null && animal.Verificaciones.Count > 0)
-                {
-                    <span class="header-count">@animal.Verificaciones.Count</span>
-                }
+                <span class="header-count">@animal.Verificaciones.Count</span>
             </div>
 
-            @if (animal.Verificaciones is null || animal.Verificaciones.Count == 0)
-            {
-                <div class="inline-empty">
-                    <i class="bi bi-clock-history"></i>
-                    <span>Este animal todavía no fue verificado.</span>
-                </div>
-            }
-            else
-            {
                 <ol class="timeline">
                     @foreach (var v in animal.Verificaciones)
                     {
@@ -246,8 +212,8 @@
                         </li>
                     }
                 </ol>
-            }
         </div>
+        }
     }
 </div>
 
@@ -368,6 +334,13 @@
 
     /// Valor actual del campo por NOMBRE (lectura), tal como llega en
     /// `datos_cliente`. Vacío si el animal no tiene ese campo cargado.
+    /// La sección de datos propios aparece solo si la organización definió
+    /// campos y, para quien no puede editarlos, si el animal tiene algún valor.
+    private bool MostrarDatosOrganizacion
+        => !cargandoColumnas && columnas is not null && columnas.Count > 0 &&
+           (puedeAnotar || (animal?.DatosCliente is not null &&
+                            animal.DatosCliente.Values.Any(v => !string.IsNullOrWhiteSpace(v))));
+
     private string ValorTexto(string columnName)
         => animal?.DatosCliente is not null && animal.DatosCliente.TryGetValue(columnName, out var v)
             ? (string.IsNullOrWhiteSpace(v) ? "—" : v)
