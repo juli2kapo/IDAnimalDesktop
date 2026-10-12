@@ -219,7 +219,9 @@
                                 <div class="tl-top">
                                     <span class="tl-outcome @ClaseTexto(v)">@Etiqueta(v)</span>
                                     <span class="badge @(v.Origen == "campo" ? "bg-secondary" : "bg-primary")">
-                                        @(v.Origen == "campo" ? "Campo" : "Portal")
+                                        @(v.Origen == "campo" ? "Campo"
+                                          : v.ApiKeyNombre is not null ? $"API · {v.ApiKeyNombre}"
+                                          : "Portal")
                                     </span>
                                     <span class="tl-date">@v.CreatedAt</span>
                                 </div>

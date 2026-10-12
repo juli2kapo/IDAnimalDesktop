@@ -254,6 +254,108 @@
             </div>
         }
     </div>
+
+    <!-- ═══════════════════ API ═══════════════════ -->
+    <div class="ca-card">
+        <div class="ca-card-header">
+            <span class="ca-icon ca-icon-orange"><i class="bi bi-key-fill"></i></span>
+            <h3>API</h3>
+        </div>
+
+        <p class="small text-muted-soft mb-3">
+            Para que un sistema de tu empresa consulte y verifique animales sin usar
+            la contraseña de una persona. Usá la clave como
+            <code>Authorization: Bearer &lt;clave&gt;</code> contra
+            <code>https://api.idanimal.tech/api/v1/clientes/...</code>.
+            Una clave puede leer y verificar; no puede editar campos ni administrar.
+        </p>
+
+        <div class="invite-box">
+            <div class="fw-bold mb-2">Crear una clave</div>
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+                <input class="form-control" style="max-width:320px" maxlength="80"
+                       placeholder="Ej.: Sistema de siniestros" @bind="nombreClave" />
+                <button class="btn btn-primary" @onclick="CrearClave" disabled="@creandoClave">
+                    @(creandoClave ? "Creando…" : "Crear clave")
+                </button>
+            </div>
+
+            @if (claveCreada is not null)
+            {
+                <div class="alert alert-success mt-3 mb-0">
+                    <div class="fw-bold">Clave «@claveCreada.Nombre»</div>
+                    <div class="small mb-2">
+                        <strong>Guardala ahora: no se puede volver a ver.</strong>
+                        Si se pierde, revocala y creá otra.
+                    </div>
+                    <div class="d-flex gap-2 align-items-center">
+                        <input class="form-control font-monospace small" readonly
+                               value="@claveCreada.Key" />
+                        <button class="btn btn-sm btn-outline-secondary"
+                                @onclick="CopiarClave">Copiar</button>
+                        <button class="btn btn-sm btn-outline-secondary"
+                                @onclick="() => claveCreada = null">Listo</button>
+                    </div>
+                </div>
+            }
+            @if (!string.IsNullOrEmpty(errorClave))
+            {
+                <div class="alert alert-warning mt-3 mb-0">@errorClave</div>
+            }
+        </div>
+
+        @if (cargandoClaves)
+        {
+            <div class="text-center my-4">
+                <div class="spinner-border" role="status">
+                    <span class="visually-hidden">Cargando...</span>
+                </div>
+            </div>
+        }
+        else if (claves is null || claves.Count == 0)
+        {
+            <div class="inline-empty mt-3">
+                <i class="bi bi-key"></i>
+                <span>No hay claves de API.</span>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive mt-3">
+                <table class="table table-hover portal-table align-middle">
+                    <thead>
+                        <tr><th>Nombre</th><th>Clave</th><th>Creada por</th>
+                            <th>Creada</th><th>Último uso</th><th></th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var k in claves)
+                        {
+                            <tr class="@(k.RevokedAt is null ? "" : "text-muted-soft")">
+                                <td>
+                                    @k.Nombre
+                                    @if (k.RevokedAt is not null)
+                                    {
+                                        <span class="badge bg-secondary ms-2">revocada</span>
+                                    }
+                                </td>
+                                <td class="font-monospace small">ida_live_@(k.Prefix)…</td>
+                                <td class="small">@(k.CreatedByNombre ?? "IdAnimal")</td>
+                                <td class="small">@k.CreatedAt</td>
+                                <td class="small">@(k.LastUsedAt ?? "nunca")</td>
+                                <td class="text-end">
+                                    @if (k.RevokedAt is null)
+                                    {
+                                        <button class="btn btn-sm btn-outline-danger"
+                                                @onclick="() => RevocarClave(k)">Revocar</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
 </div>
 
 @code {
@@ -274,9 +376,15 @@
     private bool cargandoColumnas = true, creandoColumna;
     private string nombreColumna = "", errorColumna = "";
 
+    // ── Claves de API ─────────────────────────────────────────────────
+    private List<ApiKeyDto>? claves;
+    private ApiKeyCreadaDto? claveCreada;
+    private bool cargandoClaves = true, creandoClave;
+    private string nombreClave = "", errorClave = "";
+
     protected override async Task OnInitializedAsync()
     {
-        await Task.WhenAll(CargarUsuarios(), CargarInvitaciones(), CargarColumnas());
+        await Task.WhenAll(CargarUsuarios(), CargarInvitaciones(), CargarColumnas(), CargarClaves());
     }
 
     // ── Usuarios / roles ──────────────────────────────────────────────
@@ -377,6 +485,43 @@
         if (await Portal.BorrarColumnaAsync(c.Id)) await CargarColumnas();
         else errorColumna = "No se pudo borrar el campo.";
     }
+
+    // ── Claves de API ─────────────────────────────────────────────────
+
+    private async Task CargarClaves()
+    {
+        cargandoClaves = true;
+        claves = await Portal.GetApiKeysAsync();
+        cargandoClaves = false;
+        StateHasChanged();
+    }
+
+    private async Task CrearClave()
+    {
+        errorClave = ""; claveCreada = null;
+        if (string.IsNullOrWhiteSpace(nombreClave)) { errorClave = "Poné un nombre."; return; }
+        creandoClave = true;
+        var (creada, error) = await Portal.CrearApiKeyAsync(nombreClave.Trim());
+        creandoClave = false;
+        if (creada is null) { errorClave = error ?? "No se pudo crear la clave."; return; }
+        // La clave vive solo en este campo del componente: no se guarda en
+        // ningún storage. Al tocar "Listo" o salir de la página, se pierde.
+        claveCreada = creada;
+        nombreClave = "";
+        await CargarClaves();
+    }
+
+    private async Task RevocarClave(ApiKeyDto k)
+    {
+        var ok = await JS.InvokeAsync<bool>("confirm",
+            $"¿Revocar la clave «{k.Nombre}»? Cualquier sistema que la use deja de funcionar al instante.");
+        if (!ok) return;
+        if (await Portal.RevocarApiKeyAsync(k.Id)) await CargarClaves();
+        else errorClave = "No se pudo revocar.";
+    }
+
+    private async Task CopiarClave()
+        => await JS.InvokeVoidAsync("navigator.clipboard.writeText", claveCreada!.Key);
 }
 
 <style>

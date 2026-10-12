@@ -138,4 +138,25 @@ public class ClientPortalService
         => (await _apiClient.PutAsync($"/api/v1/clientes/usuarios/{userId}/roles",
                 new { is_client_admin = admin, can_verify = verify,
                       can_annotate = annotate })).IsSuccessStatusCode;
+
+    // ── Claves de API ─────────────────────────────────────────────────────
+
+    public async Task<List<ApiKeyDto>?> GetApiKeysAsync()
+        => await _apiClient.GetAsync<List<ApiKeyDto>>("/api/v1/clientes/api-keys");
+
+    /// La clave en claro viene UNA sola vez, en esta respuesta. Devuelve el
+    /// error del backend cuando lo hay (p.ej. el tope de claves activas), para
+    /// que la pantalla no diga solo "no se pudo".
+    public async Task<(ApiKeyCreadaDto? creada, string? error)> CrearApiKeyAsync(string nombre)
+    {
+        var r = await _apiClient.PostAsync("/api/v1/clientes/api-keys", new { nombre });
+        if (r.IsSuccessStatusCode)
+            return (await r.Content.ReadFromJsonAsync<ApiKeyCreadaDto>(ApiJson.Options), null);
+        if ((int)r.StatusCode == 409)
+            return (null, "Ya hay 10 claves activas. Revocá alguna antes de crear otra.");
+        return (null, "No se pudo crear la clave.");
+    }
+
+    public async Task<bool> RevocarApiKeyAsync(int id)
+        => (await _apiClient.DeleteAsync($"/api/v1/clientes/api-keys/{id}")).IsSuccessStatusCode;
 }

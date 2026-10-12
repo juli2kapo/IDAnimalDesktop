@@ -10,4 +10,6 @@ public class VerificacionDto
     public double? Threshold { get; set; }
     public string? Reason { get; set; }
     public string? Outcome { get; set; }
+    /// Nombre de la clave de API que la disparó. Null = la hizo una persona.
+    public string? ApiKeyNombre { get; set; }
 }
