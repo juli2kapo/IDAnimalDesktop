@@ -153,7 +153,19 @@ public class ClientPortalService
         if (r.IsSuccessStatusCode)
             return (await r.Content.ReadFromJsonAsync<ApiKeyCreadaDto>(ApiJson.Options), null);
         if ((int)r.StatusCode == 409)
+        {
+            // El backend manda la frase justa (con el límite real) en "error".
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(await r.Content.ReadAsStringAsync());
+                if (doc.RootElement.TryGetProperty("error", out var e)
+                    && e.ValueKind == System.Text.Json.JsonValueKind.String
+                    && !string.IsNullOrWhiteSpace(e.GetString()))
+                    return (null, e.GetString());
+            }
+            catch { /* cuerpo ilegible: usamos el texto fijo */ }
             return (null, "Ya hay 10 claves activas. Revocá alguna antes de crear otra.");
+        }
         return (null, "No se pudo crear la clave.");
     }
 

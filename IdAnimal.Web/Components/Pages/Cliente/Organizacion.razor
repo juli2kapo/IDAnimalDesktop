@@ -498,7 +498,10 @@
 
     private async Task CrearClave()
     {
-        errorClave = ""; claveCreada = null;
+        // claveCreada NO se limpia acá: si este intento falla (p. ej. 409),
+        // una clave anterior todavía sin copiar tiene que seguir en pantalla.
+        // Solo se reemplaza cuando la nueva se creó bien.
+        errorClave = "";
         if (string.IsNullOrWhiteSpace(nombreClave)) { errorClave = "Poné un nombre."; return; }
         creandoClave = true;
         var (creada, error) = await Portal.CrearApiKeyAsync(nombreClave.Trim());
