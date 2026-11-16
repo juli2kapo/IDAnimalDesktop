@@ -4,7 +4,11 @@ using Microsoft.AspNetCore.Components.Authorization;
 using Bold.Licensing;
 
 var builder = WebApplication.CreateBuilder(args);
-Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense("Ngo9BigBOggjHTQxAR8/V1JFaF1cXGFCf1FpRGRGfV5ycUVHYVZVTHxfRk0DNHVRdkdmWH1fcHZWQmhcVUByWUtWYEg=");
+// Clave de Syncfusion/Bold Reports: viene de la configuración del servidor
+// (variable de entorno Syncfusion__LicenseKey), nunca del código.
+var syncfusionKey = builder.Configuration["Syncfusion:LicenseKey"];
+if (!string.IsNullOrWhiteSpace(syncfusionKey))
+    Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense(syncfusionKey);
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
