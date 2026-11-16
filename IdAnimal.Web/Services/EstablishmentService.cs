@@ -13,29 +13,29 @@ public class EstablishmentService
 
     public async Task<List<EstablishmentDto>?> GetAllAsync()
     {
-        return await _apiClient.GetAsync<List<EstablishmentDto>>("/api/v1/establecimientos-crud");
+        return await _apiClient.GetAsync<List<EstablishmentDto>>("/api/v1/establecimientos");
     }
 
     public async Task<EstablishmentDto?> GetByIdAsync(int id)
     {
-        return await _apiClient.GetAsync<EstablishmentDto>($"/api/v1/establecimientos-crud/{id}");
+        return await _apiClient.GetAsync<EstablishmentDto>($"/api/v1/establecimientos/{id}");
     }
 
     public async Task<bool> CreateAsync(EstablishmentDto dto)
     {
-        var response = await _apiClient.PostAsync("/api/v1/establecimientos-crud", dto);
+        var response = await _apiClient.PostAsync("/api/v1/establecimientos", dto);
         return response.IsSuccessStatusCode;
     }
 
     public async Task<bool> UpdateAsync(int id, EstablishmentDto dto)
     {
-        var response = await _apiClient.PutAsync($"/api/v1/establecimientos-crud/{id}", dto);
+        var response = await _apiClient.PutAsync($"/api/v1/establecimientos/{id}", dto);
         return response.IsSuccessStatusCode;
     }
 
     public async Task<bool> DeleteAsync(int id)
     {
-        var response = await _apiClient.DeleteAsync($"/api/v1/establecimientos-crud/{id}");
+        var response = await _apiClient.DeleteAsync($"/api/v1/establecimientos/{id}");
         return response.IsSuccessStatusCode;
     }
 }
