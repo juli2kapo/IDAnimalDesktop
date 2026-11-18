@@ -20,11 +20,15 @@ public class QrService
     /// <summary>URL pública de un animal, la que codifica el QR.</summary>
     public static string PublicUrl(string globalId) => $"https://app.idanimal.tech/a/{globalId}";
 
+    /// <summary>Texto accesible por defecto: el QR de la ficha pública de un animal.</summary>
+    public const string FichaAnimalLabel = "Código QR de la ficha del animal";
+
     /// <summary>
     /// SVG del QR de <paramref name="content"/>. <paramref name="pixelSize"/> es el
-    /// lado en píxeles del viewBox; el SVG escala solo.
+    /// lado en píxeles del viewBox; el SVG escala solo. <paramref name="label"/> es
+    /// el aria-label del SVG (lo que lee un lector de pantalla).
     /// </summary>
-    public string ToSvg(string content, int pixelSize = 512)
+    public string ToSvg(string content, int pixelSize = 512, string label = FichaAnimalLabel)
     {
         if (string.IsNullOrWhiteSpace(content))
             throw new ArgumentException("El contenido del QR no puede estar vacío.", nameof(content));
@@ -59,7 +63,7 @@ public class QrService
         }
 
         return $"""
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{pixelSize}" height="{pixelSize}" shape-rendering="crispEdges" role="img" aria-label="Código QR de la ficha del animal">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{pixelSize}" height="{pixelSize}" shape-rendering="crispEdges" role="img" aria-label="{System.Net.WebUtility.HtmlEncode(label)}">
             <rect width="{w}" height="{h}" fill="#ffffff"/>
             <path d="{path}" fill="#000000"/>
             </svg>

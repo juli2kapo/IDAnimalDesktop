@@ -153,7 +153,7 @@
         @if (establishment.Role == "owner")
         {
             <!-- Personas y código QR (solo el dueño) -->
-            <div class="row mt-4">
+            <div class="row mt-4 personas-row">
                 <div class="col-12">
                     <div class="card">
                         <div class="card-header">
@@ -227,7 +227,8 @@
                                                             }
                                                             else
                                                             {
-                                                                <select class="form-select form-select-sm" value="@m.Role"
+                                                                <select @key="@($"{m.UserId}-{rolesRenderVersion}")"
+                                                                        class="form-select form-select-sm" value="@m.Role"
                                                                         @onchange="e => CambiarRol(m, e.Value?.ToString())">
                                                                     <option value="encargado">Encargado</option>
                                                                     <option value="peon">Peón</option>
@@ -676,8 +677,19 @@
             visibility: visible;
         }
 
+        /* Fuera del flujo el resto de la página: si no, el resto ocupa lugar
+           (aunque sea invisible) y la impresión saca hojas en blanco. */
+        .page-container > :not(.personas-row),
+        .personas-row .card-header,
+        .personas-row .alert,
+        .personas-table {
+            display: none !important;
+        }
+
+        /* fixed se ubica contra la hoja, no contra el .card (position:relative
+           de Bootstrap), que con absolute dejaba el QR a mitad de página. */
         .qr-print {
-            position: absolute;
+            position: fixed;
             left: 0;
             top: 0;
             width: 100%;
@@ -728,6 +740,12 @@
     private bool cambiandoCodigo = false;
     private string? personasError;
 
+    // Parte de la @key de cada selector de rol. Con value="@m.Role" de una vía,
+    // si el PUT falla el rol recargado es el MISMO string que ya tenía el
+    // componente, el diff no toca el DOM y el <select> seguiría mostrando el rol
+    // que no se guardó. Subir este número recrea los selectores con el rol real.
+    private int rolesRenderVersion = 0;
+
     protected override async Task OnInitializedAsync()
     {
         Console.WriteLine($"[EstablishmentDetail] OnInitializedAsync called for establishment ID: {Id}");
@@ -758,7 +776,7 @@
         {
             var invitacion = await EstablishmentService.GetInvitacionAsync(Id);
             qrSvg = invitacion != null && !string.IsNullOrWhiteSpace(invitacion.Url)
-                ? QrService.ToSvg(invitacion.Url, 240)
+                ? QrService.ToSvg(invitacion.Url, 240, "Código QR para sumarse al establecimiento")
                 : null;
         }
         catch (Exception ex)
@@ -838,8 +856,9 @@
             Console.WriteLine($"[EstablishmentDetail] Error al cambiar el rol: {ex.Message}");
             personasError = "No se pudo cambiar el rol.";
         }
-        // Recargar en los dos casos: si falló, el selector vuelve al rol real.
         await LoadMiembros();
+        // Recrear los selectores siempre: si el PUT falló, vuelven al rol real.
+        rolesRenderVersion++;
     }
 
     private async Task QuitarMiembro(MiembroDto m)
