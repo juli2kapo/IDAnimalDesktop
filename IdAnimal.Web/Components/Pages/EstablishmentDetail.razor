@@ -5,6 +5,8 @@
 @inject EstablishmentService EstablishmentService
 @inject CattleService CattleService
 @inject NavigationManager Navigation
+@inject QrService QrService
+@inject IJSRuntime JS
 
 <PageTitle>Detalle del Establecimiento - IdAnimal</PageTitle>
 
@@ -147,6 +149,111 @@
                 </div>
             </div>
         </div>
+
+        @if (establishment.Role == "owner")
+        {
+            <!-- Personas y código QR (solo el dueño) -->
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5><i class="bi bi-people"></i> Personas y código QR</h5>
+                        </div>
+                        <div class="card-body">
+                            @if (!string.IsNullOrEmpty(personasError))
+                            {
+                                <div class="alert alert-danger">@personasError</div>
+                            }
+
+                            @if (loadingPersonas)
+                            {
+                                <div class="text-center py-4">
+                                    <div class="spinner-border" role="status">
+                                        <span class="visually-hidden">Cargando personas...</span>
+                                    </div>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="personas-layout">
+                                    <div class="qr-print">
+                                        @if (qrSvg != null)
+                                        {
+                                            <div class="qr-print-name">@establishment.Name</div>
+                                            <div class="qr-box">@((MarkupString)qrSvg)</div>
+                                        }
+                                        else
+                                        {
+                                            <p class="text-secondary">No se pudo cargar el código QR.</p>
+                                        }
+                                        <p class="qr-help">
+                                            Quien escanea este código desde la app IdAnimal se suma como
+                                            peón. Un encargado además puede verificar animales y entrenar el modelo.
+                                        </p>
+                                        <div class="qr-actions no-print">
+                                            <button class="btn btn-primary" @onclick="Imprimir" disabled="@(qrSvg == null)">
+                                                <i class="bi bi-printer"></i> Imprimir
+                                            </button>
+                                            <button class="btn btn-secondary" @onclick="CambiarCodigo" disabled="@cambiandoCodigo">
+                                                @if (cambiandoCodigo)
+                                                {
+                                                    <span class="spinner-border spinner-border-sm"></span>
+                                                }
+                                                <i class="bi bi-arrow-repeat"></i> Cambiar código
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <div class="personas-table">
+                                        <table class="table">
+                                            <thead>
+                                                <tr>
+                                                    <th>Nombre</th>
+                                                    <th>Email</th>
+                                                    <th>Rol</th>
+                                                    <th></th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var m in miembros)
+                                                {
+                                                    <tr>
+                                                        <td>@(string.IsNullOrWhiteSpace(m.FullName) ? "—" : m.FullName)</td>
+                                                        <td>@m.Email</td>
+                                                        <td>
+                                                            @if (m.Role == "owner")
+                                                            {
+                                                                <span>Dueño</span>
+                                                            }
+                                                            else
+                                                            {
+                                                                <select class="form-select form-select-sm" value="@m.Role"
+                                                                        @onchange="e => CambiarRol(m, e.Value?.ToString())">
+                                                                    <option value="encargado">Encargado</option>
+                                                                    <option value="peon">Peón</option>
+                                                                </select>
+                                                            }
+                                                        </td>
+                                                        <td class="text-end">
+                                                            @if (m.Role != "owner")
+                                                            {
+                                                                <button class="btn btn-sm btn-danger" @onclick="() => QuitarMiembro(m)">
+                                                                    Quitar
+                                                                </button>
+                                                            }
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
 
         <!-- Cattle List -->
         <div class="row mt-4">
@@ -507,6 +614,97 @@
         font-size: 36px;
         color: var(--accent-orange);
     }
+
+    /* Personas y código QR */
+    .personas-layout {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 30px;
+        align-items: flex-start;
+    }
+
+    .qr-print {
+        flex: 0 0 260px;
+        max-width: 100%;
+    }
+
+    .qr-print-name {
+        display: none;
+    }
+
+    .qr-box svg {
+        width: 100%;
+        max-width: 240px;
+        height: auto;
+        display: block;
+    }
+
+    .qr-help {
+        color: var(--text-secondary);
+        font-size: 14px;
+        margin: 12px 0;
+    }
+
+    .qr-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    .personas-table {
+        flex: 1 1 400px;
+        min-width: 0;
+        overflow-x: auto;
+    }
+
+    .personas-table .table {
+        color: var(--text-primary);
+        margin-bottom: 0;
+    }
+
+    .personas-table select {
+        max-width: 160px;
+    }
+
+    /* "Imprimir" saca solo el QR con el nombre del campo y el texto de ayuda. */
+    @@media print {
+        body * {
+            visibility: hidden;
+        }
+
+        .qr-print, .qr-print * {
+            visibility: visible;
+        }
+
+        .qr-print {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+            text-align: center;
+        }
+
+        .qr-print-name {
+            display: block;
+            font-size: 24px;
+            font-weight: bold;
+            color: #000;
+            margin-bottom: 12px;
+        }
+
+        .qr-box svg {
+            max-width: 320px;
+            margin: 0 auto;
+        }
+
+        .qr-help {
+            color: #000;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+    }
 </style>
 
 @code {
@@ -523,11 +721,148 @@
     private string? errorMessage;
     private string? successMessage;
 
+    // Personas y código QR (solo si el usuario es el dueño).
+    private List<MiembroDto> miembros = new();
+    private string? qrSvg;
+    private bool loadingPersonas = false;
+    private bool cambiandoCodigo = false;
+    private string? personasError;
+
     protected override async Task OnInitializedAsync()
     {
         Console.WriteLine($"[EstablishmentDetail] OnInitializedAsync called for establishment ID: {Id}");
         await LoadEstablishment();
+        if (establishment?.Role == "owner")
+        {
+            await LoadPersonas();
+        }
         await LoadCattle();
+    }
+
+    private async Task LoadPersonas()
+    {
+        loadingPersonas = true;
+        try
+        {
+            await Task.WhenAll(LoadQr(), LoadMiembros());
+        }
+        finally
+        {
+            loadingPersonas = false;
+        }
+    }
+
+    private async Task LoadQr()
+    {
+        try
+        {
+            var invitacion = await EstablishmentService.GetInvitacionAsync(Id);
+            qrSvg = invitacion != null && !string.IsNullOrWhiteSpace(invitacion.Url)
+                ? QrService.ToSvg(invitacion.Url, 240)
+                : null;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EstablishmentDetail] No se pudo cargar el QR: {ex.Message}");
+            qrSvg = null;
+        }
+    }
+
+    private async Task LoadMiembros()
+    {
+        try
+        {
+            var lista = await EstablishmentService.GetMiembrosAsync(Id);
+            if (lista == null)
+            {
+                personasError = "No se pudo cargar la lista de personas.";
+                return;
+            }
+            miembros = lista;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EstablishmentDetail] No se pudo cargar la lista de personas: {ex.Message}");
+            personasError = "No se pudo cargar la lista de personas.";
+        }
+    }
+
+    private async Task Imprimir()
+    {
+        await JS.InvokeVoidAsync("print");
+    }
+
+    private async Task CambiarCodigo()
+    {
+        var ok = await JS.InvokeAsync<bool>("confirm",
+            "¿Cambiar el código? El código anterior va a dejar de funcionar.");
+        if (!ok) return;
+
+        cambiandoCodigo = true;
+        personasError = null;
+        try
+        {
+            if (!await EstablishmentService.CambiarCodigoAsync(Id))
+            {
+                personasError = "No se pudo cambiar el código.";
+            }
+            // Se recarga igual: si falló a mitad (revocado pero sin crear el nuevo),
+            // el POST de LoadQr crea uno y el QR en pantalla queda vigente.
+            await LoadQr();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EstablishmentDetail] Error al cambiar el código: {ex.Message}");
+            personasError = "No se pudo cambiar el código.";
+        }
+        finally
+        {
+            cambiandoCodigo = false;
+        }
+    }
+
+    private async Task CambiarRol(MiembroDto m, string? role)
+    {
+        if (role is not ("encargado" or "peon") || role == m.Role) return;
+
+        personasError = null;
+        try
+        {
+            if (!await EstablishmentService.SetRolAsync(Id, m.UserId, role))
+            {
+                personasError = "No se pudo cambiar el rol.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EstablishmentDetail] Error al cambiar el rol: {ex.Message}");
+            personasError = "No se pudo cambiar el rol.";
+        }
+        // Recargar en los dos casos: si falló, el selector vuelve al rol real.
+        await LoadMiembros();
+    }
+
+    private async Task QuitarMiembro(MiembroDto m)
+    {
+        var nombre = string.IsNullOrWhiteSpace(m.FullName) ? m.Email : m.FullName;
+        var ok = await JS.InvokeAsync<bool>("confirm",
+            $"¿Quitar a {nombre} de este establecimiento?");
+        if (!ok) return;
+
+        personasError = null;
+        try
+        {
+            if (!await EstablishmentService.QuitarMiembroAsync(Id, m.UserId))
+            {
+                personasError = "No se pudo quitar a la persona.";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EstablishmentDetail] Error al quitar a la persona: {ex.Message}");
+            personasError = "No se pudo quitar a la persona.";
+        }
+        await LoadMiembros();
     }
 
     private async Task LoadEstablishment()

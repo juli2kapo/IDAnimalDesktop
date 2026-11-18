@@ -1,0 +1,68 @@
+@page "/unirse/{Token}"
+@layout IdAnimal.Web.Components.Layout.EmptyLayout
+
+@* Lo que ve quien escanea el QR de invitación con la cámara del teléfono en vez
+   de con la app. Render estático (ver App.razor), sin login, y a propósito NO
+   llama al backend: el token se canjea solo desde la app. *@
+
+<PageTitle>Unirse a un campo — IdAnimal</PageTitle>
+
+<div class="unirse-wrap">
+    <article class="unirse-card">
+        <div class="unirse-mark"><i class="bi bi-qr-code-scan"></i></div>
+        <h1>Unirse a un campo</h1>
+        <p>Abrí la app IdAnimal, tocá 'Unirme a un campo con QR' y escaneá este código.</p>
+        <footer class="unirse-foot">IdAnimal</footer>
+    </article>
+</div>
+
+@code {
+    [Parameter] public string Token { get; set; } = string.Empty;
+}
+
+<style>
+    .unirse-wrap {
+        min-height: 100vh;
+        background: var(--primary-bg);
+        padding: 40px 16px;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+    }
+
+    .unirse-card {
+        width: 100%;
+        max-width: 440px;
+        background: var(--card-bg);
+        border: 2px solid var(--border-color);
+        border-radius: var(--border-radius-lg);
+        padding: 32px 24px 20px;
+        text-align: center;
+        color: var(--text-primary);
+    }
+
+    .unirse-mark {
+        font-size: 48px;
+        color: var(--accent-orange);
+        line-height: 1;
+        margin-bottom: 12px;
+    }
+
+    .unirse-card h1 {
+        font-size: 1.5rem;
+        font-weight: bold;
+        margin-bottom: 12px;
+    }
+
+    .unirse-card p {
+        font-size: 1.05rem;
+        margin-bottom: 24px;
+    }
+
+    .unirse-foot {
+        border-top: 1px solid var(--border-color);
+        padding-top: 12px;
+        color: var(--text-secondary);
+        font-weight: 600;
+    }
+</style>

@@ -30,8 +30,8 @@
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
     /// <summary>
-    /// La ficha pública (/a/{id}) se sirve con render estático; el resto de la app,
-    /// interactiva.
+    /// La ficha pública (/a/{id}) y la página del QR de invitación (/unirse/{token})
+    /// se sirven con render estático; el resto de la app, interactiva.
     ///
     /// Con InteractiveServer el componente corre DOS veces: el prerender del
     /// servidor y otra vez al conectar el circuito. En esa segunda pasada isLoading
@@ -44,7 +44,8 @@
     /// evita abrir un websocket por cada visita al QR.
     /// </summary>
     private IComponentRenderMode? ModoRender =>
-        HttpContext?.Request.Path.StartsWithSegments("/a") == true
+        HttpContext?.Request.Path is { } path
+            && (path.StartsWithSegments("/a") || path.StartsWithSegments("/unirse"))
             ? null
             : RenderMode.InteractiveServer;
 }

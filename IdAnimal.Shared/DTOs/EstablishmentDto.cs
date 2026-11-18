@@ -10,4 +10,8 @@ public class EstablishmentDto
     public string PostalCode { get; set; } = string.Empty;
     public string Renspa { get; set; } = string.Empty;
     public int CattleCount { get; set; }
+
+    /// Rol del usuario en este establecimiento: "owner" | "encargado" | "peon".
+    /// Null si el backend no lo manda.
+    public string? Role { get; set; }
 }
