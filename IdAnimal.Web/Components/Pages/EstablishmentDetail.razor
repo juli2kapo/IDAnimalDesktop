@@ -95,13 +95,13 @@
                             <div class="col-md-6 mb-3">
                                 <label class="detail-label">Fecha de Registro</label>
                                 <p class="detail-value">
-                                    <i class="bi bi-calendar"></i> @establishment.RegisterDate.ToString("dd/MM/yyyy")
+                                    <i class="bi bi-calendar"></i> @(establishment.RegisterDate?.ToString("dd/MM/yyyy") ?? "—")
                                 </p>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="detail-label">Fecha de Registro del Establecimiento</label>
                                 <p class="detail-value">
-                                    <i class="bi bi-calendar-check"></i> @establishment.EstablishmentRegisterDate.ToString("dd/MM/yyyy")
+                                    <i class="bi bi-calendar-check"></i> @(establishment.EstablishmentRegisterDate?.ToString("dd/MM/yyyy") ?? "—")
                                 </p>
                             </div>
                         </div>
@@ -143,7 +143,14 @@
                     </div>
                     <div class="card-body">
                         <p class="text-secondary" style="font-size: 14px;">
-                            Este establecimiento está registrado en el sistema desde el @establishment.RegisterDate.ToString("dd/MM/yyyy").
+                            @if (establishment.RegisterDate is DateTime alta)
+                            {
+                                <text>Este establecimiento está registrado en el sistema desde el @alta.ToString("dd/MM/yyyy").</text>
+                            }
+                            else
+                            {
+                                <text>La fecha de alta de este establecimiento no está registrada.</text>
+                            }
                         </p>
                     </div>
                 </div>
@@ -986,11 +993,12 @@
         return list;
     }
 
-    private int GetYearsOfOperation()
+    private string GetYearsOfOperation()
     {
-        if (establishment == null) return 0;
-        var years = (DateTime.Now - establishment.EstablishmentRegisterDate).TotalDays / 365.25;
-        return (int)Math.Floor(years);
+        // Sin fecha de alta (el backend hoy la manda null) no inventamos un número.
+        if (establishment?.EstablishmentRegisterDate is not DateTime alta) return "—";
+        var years = (DateTime.Now - alta).TotalDays / 365.25;
+        return ((int)Math.Floor(years)).ToString();
     }
 
     private void NavigateToCattleDetail(int cattleId)

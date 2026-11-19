@@ -1,11 +1,20 @@
+using System.Text.Json.Serialization;
+using IdAnimal.Shared.Json;
+
 namespace IdAnimal.Shared.DTOs;
 
 public class EstablishmentDto
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
-    public DateTime RegisterDate { get; set; }
-    public DateTime EstablishmentRegisterDate { get; set; }
+
+    /// El backend las manda null (todas las filas de producción) — opcionales.
+    [JsonConverter(typeof(LenientNullableDateTimeConverter))]
+    public DateTime? RegisterDate { get; set; }
+
+    [JsonConverter(typeof(LenientNullableDateTimeConverter))]
+    public DateTime? EstablishmentRegisterDate { get; set; }
+
     public string Province { get; set; } = string.Empty;
     public string PostalCode { get; set; } = string.Empty;
     public string Renspa { get; set; } = string.Empty;

@@ -74,8 +74,8 @@ public class EstablishmentsController : ControllerBase
         var establishment = new Establishment
         {
             Name = dto.Name,
-            RegisterDate = dto.RegisterDate,
-            EstablishmentRegisterDate = dto.EstablishmentRegisterDate,
+            RegisterDate = dto.RegisterDate ?? DateTime.UtcNow,
+            EstablishmentRegisterDate = dto.EstablishmentRegisterDate ?? DateTime.UtcNow,
             Province = dto.Province,
             PostalCode = dto.PostalCode,
             Renspa = dto.Renspa,
@@ -104,8 +104,8 @@ public class EstablishmentsController : ControllerBase
         }
 
         establishment.Name = dto.Name;
-        establishment.RegisterDate = dto.RegisterDate;
-        establishment.EstablishmentRegisterDate = dto.EstablishmentRegisterDate;
+        establishment.RegisterDate = dto.RegisterDate ?? establishment.RegisterDate;
+        establishment.EstablishmentRegisterDate = dto.EstablishmentRegisterDate ?? establishment.EstablishmentRegisterDate;
         establishment.Province = dto.Province;
         establishment.PostalCode = dto.PostalCode;
         establishment.Renspa = dto.Renspa;
