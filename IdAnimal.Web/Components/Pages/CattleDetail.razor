@@ -5,6 +5,8 @@
 @inject QrService QrService
 @inject EstablishmentService EstablishmentService
 @inject NavigationManager Navigation
+@inject ReportGenerationService ReportService
+@inject IJSRuntime JS
 
 <PageTitle>Detalle del Animal - IdAnimal</PageTitle>
 
@@ -14,6 +16,18 @@
             <i class="bi bi-arrow-left"></i> Volver
         </button>
         <div class="header-actions">
+            <button class="btn btn-outline-danger" @onclick="DownloadPdfReport"
+                    disabled="@(isGeneratingReport || cattle == null || loadFailed)">
+                @if (isGeneratingReport)
+                {
+                    <span class="spinner-border spinner-border-sm"></span>
+                }
+                else
+                {
+                    <i class="bi bi-file-earmark-pdf"></i>
+                }
+                Descargar reporte PDF
+            </button>
             <button class="btn btn-primary" @onclick="ShowEditModal">
                 <i class="bi bi-pencil"></i> Editar
             </button>
@@ -164,10 +178,12 @@
                         <div class="ca-caravan-num">@cattle.Caravan</div>
                     </div>
                 </div>
-                <div class="ca-qr">
-                    <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&margin=0&data=@(Uri.EscapeDataString(cattle.Caravan))"
-                         alt="QR @cattle.Caravan" />
-                </div>
+                @* QR generado acá (QrService), no en un servicio externo: antes
+                   se pedía a api.qrserver.com y la caravana viajaba a un tercero. *@
+                @if (caravanQrSvg is not null)
+                {
+                    <div class="ca-qr">@((MarkupString)caravanQrSvg)</div>
+                }
             </div>
 
             <!-- Atributos -->
@@ -662,9 +678,8 @@
         border-color: var(--border-color) !important;
     }
 
-    .modal-title {
-        color: var(--text-primary) !important;
-    }
+    /* .modal-title: el color (blanco sobre el encabezado verde) lo pone
+       css/custom.css para todos los modales; acá no se pisa. */
 
     .alert {
         border-radius: var(--border-radius-sm) !important;
@@ -926,7 +941,8 @@
         border: 1.5px solid var(--border-color);
     }
 
-        .ca-qr img {
+        .ca-qr img,
+        .ca-qr > svg {
             display: block;
             width: 100%;
             max-width: 200px;
@@ -1207,6 +1223,11 @@
     private string? qrDataUri;
     private string? publicUrl;
 
+    // QR de la caravana (SVG local). Null si no hay caravana o falló la codificación.
+    private string? caravanQrSvg;
+
+    private bool isGeneratingReport = false;
+
     private List<string> displayImages = new();
     private List<string> displayVideos = new();
     private bool showImageModal = false;
@@ -1259,8 +1280,11 @@
                     GDM = detailDto.GDM,
                     EstablishmentId = detailDto.EstablishmentId,
                     EstablishmentName = detailDto.EstablishmentName,
+                    // GET /ganado/{id} manda image_count = 0 y main_image_url = null
+                    // (no los calcula, solo el listado lo hace): se derivan de images[].
                     ImageCount = detailDto.Images?.Count ?? 0,
                     VideoCount = detailDto.Videos?.Count ?? 0,
+                    MainImageUrl = PrimeraImagen(detailDto.Images),
                     CustomData = detailDto.CustomData,
                     BirthDate = detailDto.BirthDate,
                     SanitaryHistory = detailDto.SanitaryHistory,
@@ -1288,19 +1312,26 @@
                     }
                 }
 
+                caravanQrSvg = null;
+                if (!string.IsNullOrWhiteSpace(cattle.Caravan))
+                {
+                    try
+                    {
+                        caravanQrSvg = QrService.ToSvg(cattle.Caravan, 180, $"Código QR de la caravana {cattle.Caravan}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"[CattleDetail] No se pudo generar el QR de la caravana: {ex.Message}");
+                    }
+                }
+
+                // El backend manda la ruta en `image_url` (ver CattleMediaDto.Url).
+                // Primero las no excluidas por la revisión; la principal es la primera.
                 displayImages = new List<string>();
+                displayImages.AddRange(Rutas(detailDto.Images));
+                displayImages.AddRange(Rutas(detailDto.FullImages));
 
-                if (detailDto.Images != null)
-                    displayImages.AddRange(
-                        detailDto.Images.Select(i => i.Path).Where(p => !string.IsNullOrWhiteSpace(p)));
-
-                if (detailDto.FullImages != null)
-                    displayImages.AddRange(
-                        detailDto.FullImages.Select(i => i.Path).Where(p => !string.IsNullOrWhiteSpace(p)));
-
-                if (detailDto.Videos != null)
-                    displayVideos = detailDto.Videos.Select(v => v.Path)
-                        .Where(p => !string.IsNullOrWhiteSpace(p)).ToList();
+                displayVideos = Rutas(detailDto.Videos).ToList();
 
                 // RENSPA del establecimiento dueño (si está disponible)
                 try
@@ -1336,6 +1367,47 @@
             isLoading = false;
             loadFailed = cattle == null;
             Console.WriteLine($"[CattleDetail] LoadCattle completed. isLoading = false");
+        }
+    }
+
+    /// Rutas servibles de una lista de medios, con las no excluidas primero.
+    private static IEnumerable<string> Rutas(IEnumerable<CattleMediaDto>? medios)
+        => (medios ?? Enumerable.Empty<CattleMediaDto>())
+            .OrderBy(m => m.Excluded)
+            .Select(m => m.Url)
+            .Where(u => !string.IsNullOrWhiteSpace(u))
+            .Select(u => u!);
+
+    private static string? PrimeraImagen(IEnumerable<CattleMediaDto>? imagenes)
+        => Rutas(imagenes).FirstOrDefault();
+
+    /// PDF de ESTE animal, con el mismo reporte (Bold Reports) que el del rodeo
+    /// completo en Configuración, pero con una sola fila.
+    private async Task DownloadPdfReport()
+    {
+        if (cattle == null) return;
+        isGeneratingReport = true;
+        errorMessage = null;
+        try
+        {
+            var pdfBytes = await ReportService.GenerateCattlePdfReportAsync(
+                new List<CattleDto> { cattle }, cattle.EstablishmentName ?? "");
+
+            using var stream = new MemoryStream(pdfBytes);
+            using var streamRef = new DotNetStreamReference(stream);
+            var nombre = string.Concat((cattle.Caravan ?? cattle.Id.ToString())
+                .Select(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' ? ch : '_'));
+            await JS.InvokeVoidAsync("downloadFileFromStream",
+                $"Reporte_Animal_{nombre}_{DateTime.Now:yyyyMMdd_HHmm}.pdf", streamRef);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CattleDetail] Error al generar el PDF: {ex}");
+            errorMessage = "No se pudo generar el reporte PDF.";
+        }
+        finally
+        {
+            isGeneratingReport = false;
         }
     }
 

@@ -94,6 +94,30 @@ public class ApiClient
     }
 
     /// <summary>
+    /// Texto del error que manda el backend ({"error": msg, "codigo": status}).
+    /// Null si el cuerpo no trae un "error" legible; nunca tira.
+    /// </summary>
+    public static async Task<string?> LeerErrorAsync(HttpResponseMessage response)
+    {
+        try
+        {
+            var body = await response.Content.ReadAsStringAsync();
+            if (string.IsNullOrWhiteSpace(body)) return null;
+            using var doc = System.Text.Json.JsonDocument.Parse(body);
+            if (doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                && doc.RootElement.TryGetProperty("error", out var e)
+                && e.ValueKind == System.Text.Json.JsonValueKind.String
+                && !string.IsNullOrWhiteSpace(e.GetString()))
+                return e.GetString();
+        }
+        catch
+        {
+            // Cuerpo vacío o no-JSON: el llamador usa su texto fijo.
+        }
+        return null;
+    }
+
+    /// <summary>
     /// Pone el Bearer en ESTE request y no en el HttpClient compartido.
     ///
     /// Antes se escribía en `_httpClient.DefaultRequestHeaders`, que es estado

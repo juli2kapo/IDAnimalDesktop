@@ -1,4 +1,5 @@
 @page "/organizacion"
+@attribute [SoloCliente]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @using IdAnimal.Shared.DTOs.Clientes
 @using IdAnimal.Web.Services
@@ -392,8 +393,20 @@
     private async Task CargarUsuarios()
     {
         cargandoUsuarios = true;
-        usuarios = await Portal.GetUsuariosAsync();
-        cargandoUsuarios = false;
+        try
+        {
+            usuarios = await Portal.GetUsuariosAsync();
+            if (usuarios is null) errorRoles = "No se pudieron cargar los usuarios.";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Organizacion] CargarUsuarios: {ex}");
+            errorRoles = "No se pudieron cargar los usuarios.";
+        }
+        finally
+        {
+            cargandoUsuarios = false;
+        }
         StateHasChanged();
     }
 
@@ -406,8 +419,20 @@
         var nuevoAnnotate = annotate ?? u.CanAnnotate != 0;
 
         guardandoRoles.Add(u.Id);
-        var ok = await Portal.SetRolesAsync(u.Id, nuevoAdmin, nuevoVerify, nuevoAnnotate);
-        guardandoRoles.Remove(u.Id);
+        bool ok;
+        try
+        {
+            ok = await Portal.SetRolesAsync(u.Id, nuevoAdmin, nuevoVerify, nuevoAnnotate);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Organizacion] CambiarRol: {ex}");
+            ok = false;
+        }
+        finally
+        {
+            guardandoRoles.Remove(u.Id);
+        }
 
         if (ok)
         {
@@ -426,8 +451,22 @@
     private async Task CargarInvitaciones()
     {
         cargandoInvitaciones = true;
-        invitaciones = await Portal.GetInvitacionesAsync();
-        cargandoInvitaciones = false;
+        try
+        {
+            invitaciones = await Portal.GetInvitacionesAsync();
+            if (invitaciones is null) errorInvitar = "No se pudieron cargar las invitaciones pendientes.";
+        }
+        catch (Exception ex)
+        {
+            // Un JSON inesperado no puede tumbar el circuito: se avisa y se sigue.
+            Console.WriteLine($"[Organizacion] CargarInvitaciones: {ex}");
+            invitaciones = null;
+            errorInvitar = "No se pudieron cargar las invitaciones pendientes.";
+        }
+        finally
+        {
+            cargandoInvitaciones = false;
+        }
         StateHasChanged();
     }
 
@@ -436,8 +475,19 @@
         errorInvitar = ""; creada = null;
         if (string.IsNullOrWhiteSpace(email)) { errorInvitar = "Poné un email."; return; }
         enviando = true;
-        creada = await Portal.InvitarAsync(email, esAdmin);
-        enviando = false;
+        try
+        {
+            creada = await Portal.InvitarAsync(email, esAdmin);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Organizacion] Invitar: {ex}");
+            creada = null;
+        }
+        finally
+        {
+            enviando = false;
+        }
         if (creada is null) { errorInvitar = "No se pudo crear la invitación."; return; }
         email = ""; esAdmin = false;
         await CargarInvitaciones();
@@ -445,20 +495,39 @@
 
     private async Task Revocar(int id)
     {
-        if (await Portal.RevocarInvitacionAsync(id)) await CargarInvitaciones();
+        errorInvitar = "";
+        bool ok;
+        try { ok = await Portal.RevocarInvitacionAsync(id); }
+        catch (Exception ex) { Console.WriteLine($"[Organizacion] Revocar: {ex}"); ok = false; }
+        if (ok) await CargarInvitaciones();
         else errorInvitar = "No se pudo revocar.";
     }
 
     private async Task CopiarUrl()
-        => await JS.InvokeVoidAsync("navigator.clipboard.writeText", creada!.Url);
+    {
+        try { await JS.InvokeVoidAsync("navigator.clipboard.writeText", creada!.Url); }
+        catch (Exception ex) { Console.WriteLine($"[Organizacion] CopiarUrl: {ex.Message}"); errorInvitar = "No se pudo copiar: seleccioná el link y copialo a mano."; }
+    }
 
     // ── Campos ────────────────────────────────────────────────────────
 
     private async Task CargarColumnas()
     {
         cargandoColumnas = true;
-        columnas = await Portal.GetColumnasAsync();
-        cargandoColumnas = false;
+        try
+        {
+            columnas = await Portal.GetColumnasAsync();
+            if (columnas is null) errorColumna = "No se pudieron cargar los campos.";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Organizacion] CargarColumnas: {ex}");
+            errorColumna = "No se pudieron cargar los campos.";
+        }
+        finally
+        {
+            cargandoColumnas = false;
+        }
         StateHasChanged();
     }
 
@@ -467,8 +536,10 @@
         errorColumna = "";
         if (string.IsNullOrWhiteSpace(nombreColumna)) { errorColumna = "Poné un nombre."; return; }
         creandoColumna = true;
-        var ok = await Portal.CrearColumnaAsync(nombreColumna.Trim());
-        creandoColumna = false;
+        bool ok;
+        try { ok = await Portal.CrearColumnaAsync(nombreColumna.Trim()); }
+        catch (Exception ex) { Console.WriteLine($"[Organizacion] CrearColumna: {ex}"); ok = false; }
+        finally { creandoColumna = false; }
         if (!ok) { errorColumna = "Ya existe un campo con ese nombre."; return; }
         nombreColumna = "";
         await CargarColumnas();
@@ -482,7 +553,10 @@
             "valores cargados en ese campo, en todos los animales. No se puede deshacer.");
         if (!confirmado) return;
 
-        if (await Portal.BorrarColumnaAsync(c.Id)) await CargarColumnas();
+        bool ok;
+        try { ok = await Portal.BorrarColumnaAsync(c.Id); }
+        catch (Exception ex) { Console.WriteLine($"[Organizacion] BorrarColumna: {ex}"); ok = false; }
+        if (ok) await CargarColumnas();
         else errorColumna = "No se pudo borrar el campo.";
     }
 
@@ -491,8 +565,20 @@
     private async Task CargarClaves()
     {
         cargandoClaves = true;
-        claves = await Portal.GetApiKeysAsync();
-        cargandoClaves = false;
+        try
+        {
+            claves = await Portal.GetApiKeysAsync();
+            if (claves is null) errorClave = "No se pudieron cargar las claves.";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Organizacion] CargarClaves: {ex}");
+            errorClave = "No se pudieron cargar las claves.";
+        }
+        finally
+        {
+            cargandoClaves = false;
+        }
         StateHasChanged();
     }
 
@@ -504,8 +590,11 @@
         errorClave = "";
         if (string.IsNullOrWhiteSpace(nombreClave)) { errorClave = "Poné un nombre."; return; }
         creandoClave = true;
-        var (creada, error) = await Portal.CrearApiKeyAsync(nombreClave.Trim());
-        creandoClave = false;
+        ApiKeyCreadaDto? creada;
+        string? error;
+        try { (creada, error) = await Portal.CrearApiKeyAsync(nombreClave.Trim()); }
+        catch (Exception ex) { Console.WriteLine($"[Organizacion] CrearClave: {ex}"); (creada, error) = (null, null); }
+        finally { creandoClave = false; }
         if (creada is null) { errorClave = error ?? "No se pudo crear la clave."; return; }
         // La clave vive solo en este campo del componente: no se guarda en
         // ningún storage. Al tocar "Listo" o salir de la página, se pierde.
@@ -519,12 +608,18 @@
         var ok = await JS.InvokeAsync<bool>("confirm",
             $"¿Revocar la clave «{k.Nombre}»? Cualquier sistema que la use deja de funcionar al instante.");
         if (!ok) return;
-        if (await Portal.RevocarApiKeyAsync(k.Id)) await CargarClaves();
+        bool revocada;
+        try { revocada = await Portal.RevocarApiKeyAsync(k.Id); }
+        catch (Exception ex) { Console.WriteLine($"[Organizacion] RevocarClave: {ex}"); revocada = false; }
+        if (revocada) await CargarClaves();
         else errorClave = "No se pudo revocar.";
     }
 
     private async Task CopiarClave()
-        => await JS.InvokeVoidAsync("navigator.clipboard.writeText", claveCreada!.Key);
+    {
+        try { await JS.InvokeVoidAsync("navigator.clipboard.writeText", claveCreada!.Key); }
+        catch (Exception ex) { Console.WriteLine($"[Organizacion] CopiarClave: {ex.Message}"); errorClave = "No se pudo copiar: seleccioná la clave y copiala a mano."; }
+    }
 }
 
 <style>

@@ -344,7 +344,16 @@ select option {
     padding: 16px 20px;
 }
 
-.modal-title {
+/* Más específico que un `.modal-title` suelto: algunas páginas traían su
+   propio `.modal-title { color: var(--text-primary) }` y dejaban el título
+   oscuro sobre el verde oscuro, ilegible. */
+.modal-header h1, .modal-header h2, .modal-header h3,
+.modal-header h4, .modal-header h5, .modal-header h6 {
+    color: white !important;
+}
+
+.modal-title,
+.modal-header .modal-title {
     color: white !important;
     font-weight: 800 !important;
     text-transform: uppercase;

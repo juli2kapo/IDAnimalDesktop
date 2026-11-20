@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using IdAnimal.Shared.Json;
 using IdAnimal.Shared.Models;
 
 namespace IdAnimal.Shared.DTOs;
@@ -31,23 +33,41 @@ public class CattleDetailDto
     public string? Certifications { get; set; }
 }
 
-public class CattleImageDto
+/// <summary>
+/// Una fila de <c>imagenes_animal</c> tal como la devuelve GET /api/v1/ganado/{id}
+/// (backend Python, snake_case): id, image_type, filename, image_url, added_at,
+/// storage_key, excluded… La ruta servible viene en <c>image_url</c>
+/// ("/static/snouts/…"), NO en <c>path</c>: <see cref="Path"/> queda por
+/// compatibilidad con la API .NET vieja. Usar <see cref="Url"/>.
+/// </summary>
+public class CattleMediaDto
 {
     public int Id { get; set; }
+    public string? ImageUrl { get; set; }
+    public string? ImageType { get; set; }
+    public string? Filename { get; set; }
+    public string? StorageKey { get; set; }
+
+    [JsonConverter(typeof(LenientNullableDateTimeConverter))]
+    public DateTime? AddedAt { get; set; }
+
+    /// INTEGER (0/1) en la base: lo marca la revisión de entrenamiento.
+    [JsonConverter(typeof(LenientBoolConverter))]
+    public bool Excluded { get; set; }
+
+    /// Legado (API .NET). El backend Python no los manda.
     public string Path { get; set; } = string.Empty;
     public DateTime AddedDate { get; set; }
+
+    /// Ruta de la imagen, relativa al API (pasar por ApiUrl.Resolve para mostrarla).
+    [JsonIgnore]
+    public string? Url => !string.IsNullOrWhiteSpace(ImageUrl) ? ImageUrl
+                        : !string.IsNullOrWhiteSpace(Path) ? Path
+                        : null;
 }
 
-public class CattleFullImageDto
-{
-    public int Id { get; set; }
-    public string Path { get; set; } = string.Empty;
-    public DateTime AddedDate { get; set; }
-}
+public class CattleImageDto : CattleMediaDto { }
 
-public class CattleVideoDto
-{
-    public int Id { get; set; }
-    public string Path { get; set; } = string.Empty;
-    public DateTime AddedDate { get; set; }
-}
+public class CattleFullImageDto : CattleMediaDto { }
+
+public class CattleVideoDto : CattleMediaDto { }

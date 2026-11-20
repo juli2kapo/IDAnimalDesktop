@@ -35,3 +35,20 @@ function preventNonNumeric(e) {
     }
     e.preventDefault();
 }
+
+// Descarga un archivo generado en el servidor (p. ej. el PDF del reporte) que
+// Blazor manda como DotNetStreamReference. Lo usan Configuración y la ficha del
+// animal: vive acá porque un <script> dentro de un componente interactivo no
+// se ejecuta.
+window.downloadFileFromStream = async (fileName, contentStreamReference) => {
+    const arrayBuffer = await contentStreamReference.arrayBuffer();
+    const blob = new Blob([arrayBuffer]);
+    const url = URL.createObjectURL(blob);
+    const anchorElement = document.createElement('a');
+    anchorElement.href = url;
+    anchorElement.download = fileName ?? '';
+    document.body.appendChild(anchorElement);
+    anchorElement.click();
+    anchorElement.remove();
+    URL.revokeObjectURL(url);
+};

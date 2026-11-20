@@ -1,4 +1,5 @@
 @page "/establishments"
+@attribute [SoloProductor]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @using IdAnimal.Shared.DTOs
 @using IdAnimal.Web.Services
@@ -76,15 +77,21 @@
                                 <span class="badge bg-primary">@establishment.CattleCount</span>
                             </td>
                             <td>
-                                <div class="d-flex gap-2" @onclick:stopPropagation="true">
-                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => ShowEditModal(establishment)">
-                                        <i class="bi bi-pencil"></i>
-                                    </button>
-                                    <button class="btn btn-sm btn-outline-danger" @onclick="() => ConfirmDelete(establishment)">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </div>
-
+                                @* Solo el dueño puede editar/eliminar: el backend
+                                   rechaza a encargados y peones con 403. *@
+                                @if (establishment.Role == "owner")
+                                {
+                                    <div class="d-flex gap-2" @onclick:stopPropagation="true">
+                                        <button class="btn btn-sm btn-outline-primary" @onclick="() => ShowEditModal(establishment)"
+                                                title="Editar" aria-label="@($"Editar {establishment.Name}")">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-danger" @onclick="() => ConfirmDelete(establishment)"
+                                                title="Eliminar" aria-label="@($"Eliminar {establishment.Name}")">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                }
                             </td>
                         </tr>
                     }
@@ -105,6 +112,10 @@
                 </div>
                 <EditForm Model="@currentEstablishment" OnValidSubmit="@SaveEstablishment">
                     <div class="modal-body">
+                        @if (!string.IsNullOrEmpty(modalError))
+                        {
+                            <div class="alert alert-danger" role="alert">@modalError</div>
+                        }
                         <div class="mb-3">
                             <label class="form-label">Nombre *</label>
                             <InputText class="form-control" @bind-Value="currentEstablishment.Name" />
@@ -238,9 +249,8 @@
         border-color: var(--border-color) !important;
     }
 
-    .modal-title {
-        color: var(--text-primary) !important;
-    }
+    /* .modal-title: el color (blanco sobre el encabezado verde) lo pone
+       css/custom.css para todos los modales; acá no se pisa. */
 
     .alert {
         border-radius: var(--border-radius-sm) !important;
@@ -366,6 +376,9 @@
     private bool isEditMode = false;
     private string? errorMessage;
     private string? successMessage;
+    // Error del diálogo de alta/edición: se muestra DENTRO del modal (el de la
+    // página queda tapado por el fondo oscuro).
+    private string? modalError;
 
     protected override async Task OnInitializedAsync()
     {
@@ -466,6 +479,7 @@
             EstablishmentRegisterDate = DateTime.Now
         };
         isEditMode = false;
+        modalError = null;
         showModal = true;
     }
 
@@ -482,12 +496,14 @@
             EstablishmentRegisterDate = establishment.EstablishmentRegisterDate
         };
         isEditMode = true;
+        modalError = null;
         showModal = true;
     }
 
     private void HideModal()
     {
         showModal = false;
+        modalError = null;
         currentEstablishment = new();
     }
 
@@ -496,38 +512,49 @@
         isSaving = true;
         errorMessage = null;
         successMessage = null;
+        modalError = null;
 
+        bool ok;
+        string? error;
+        var editando = isEditMode;
         try
         {
-            bool success;
-            if (isEditMode)
-            {
-                success = await EstablishmentService.UpdateAsync(currentEstablishment.Id, currentEstablishment);
-                successMessage = success ? "Establecimiento actualizado correctamente" : null;
-            }
-            else
-            {
-                success = await EstablishmentService.CreateAsync(currentEstablishment);
-                successMessage = success ? "Establecimiento creado correctamente" : null;
-            }
-
-            if (success)
-            {
-                HideModal();
-                await LoadEstablishments();
-            }
-            else
-            {
-                errorMessage = "Error al guardar el establecimiento";
-            }
+            (ok, error) = editando
+                ? await EstablishmentService.UpdateAsync(currentEstablishment.Id, currentEstablishment)
+                : await EstablishmentService.CreateAsync(currentEstablishment);
         }
         catch (Exception ex)
         {
-            errorMessage = "Error al conectar con el servidor";
+            Console.WriteLine($"[Establishments] SaveEstablishment: {ex.Message}");
+            (ok, error) = (false, "Error al conectar con el servidor");
         }
         finally
         {
             isSaving = false;
+        }
+
+        if (ok)
+        {
+            // Primero se cierra el diálogo; la recarga de la lista va después
+            // y no puede dejarlo abierto aunque falle.
+            HideModal();
+            successMessage = editando
+                ? "Establecimiento actualizado correctamente"
+                : "Establecimiento creado correctamente";
+            await LoadEstablishments();
+        }
+        else if (editando)
+        {
+            // Edición rechazada: se cierra y se muestra lo que hay en el
+            // servidor, con el motivo que dio el backend.
+            HideModal();
+            errorMessage = error ?? "No se pudo guardar el establecimiento.";
+            await LoadEstablishments();
+        }
+        else
+        {
+            // Alta fallida: el diálogo queda abierto con lo cargado y el error.
+            modalError = error ?? "No se pudo crear el establecimiento.";
         }
     }
 
@@ -547,26 +574,24 @@
 
         try
         {
-            var success = await EstablishmentService.DeleteAsync(establishmentToDelete.Id);
-
-            if (success)
-            {
+            var (ok, error) = await EstablishmentService.DeleteAsync(establishmentToDelete.Id);
+            if (ok)
                 successMessage = "Establecimiento eliminado correctamente";
-                showDeleteConfirm = false;
-                await LoadEstablishments();
-            }
             else
-            {
-                errorMessage = "Error al eliminar el establecimiento";
-            }
+                errorMessage = error ?? "No se pudo eliminar el establecimiento.";
         }
         catch (Exception ex)
         {
+            Console.WriteLine($"[Establishments] DeleteEstablishment: {ex.Message}");
             errorMessage = "Error al conectar con el servidor";
         }
         finally
         {
             isSaving = false;
         }
+
+        showDeleteConfirm = false;
+        establishmentToDelete = null;
+        await LoadEstablishments();
     }
 }

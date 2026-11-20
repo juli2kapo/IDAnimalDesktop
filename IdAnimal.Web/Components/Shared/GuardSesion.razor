@@ -1,0 +1,57 @@
+@using System.Reflection
+@inject NavigationManager Navigation
+
+@* Guarda por tipo de sesión (productor / cliente). La página declara a quién
+   pertenece con [SoloCliente] o [SoloProductor]; si la sesión es del otro tipo,
+   se redirige a SU inicio y la página no llega a dibujarse (ni a pedir datos).
+
+   Sin sesión no se hace nada: la página se comporta como antes (el backend
+   responde 401 y ApiClient manda al login). Páginas sin atributo: pasan. *@
+
+@if (permitido)
+{
+    @ChildContent
+}
+
+@code {
+    [Parameter, EditorRequired] public Type PageType { get; set; } = default!;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool permitido;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var soloCliente = PageType.GetCustomAttribute<SoloClienteAttribute>() is not null;
+        var soloProductor = PageType.GetCustomAttribute<SoloProductorAttribute>() is not null;
+        if (!soloCliente && !soloProductor)
+        {
+            permitido = true;
+            return;
+        }
+
+        // Mientras se resuelve la sesión no se dibuja nada (sin destello de la
+        // página equivocada).
+        permitido = false;
+        var user = AuthState is null ? null : (await AuthState).User;
+        if (user?.Identity?.IsAuthenticated != true)
+        {
+            permitido = true;
+            return;
+        }
+
+        // `typ` ausente = productor: los tokens viejos no lo traen.
+        var esCliente = user.FindFirst("typ")?.Value == "client";
+        if (soloCliente && !esCliente)
+        {
+            Navigation.NavigateTo(TipoSesion.HomeProductor, replace: true);
+            return;
+        }
+        if (soloProductor && esCliente)
+        {
+            Navigation.NavigateTo(TipoSesion.HomeCliente, replace: true);
+            return;
+        }
+        permitido = true;
+    }
+}

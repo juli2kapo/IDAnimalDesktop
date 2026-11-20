@@ -22,23 +22,23 @@ public class EstablishmentService
         return await _apiClient.GetAsync<EstablishmentDto>($"/api/v1/establecimientos/{id}");
     }
 
-    public async Task<bool> CreateAsync(EstablishmentDto dto)
-    {
-        var response = await _apiClient.PostAsync("/api/v1/establecimientos", dto);
-        return response.IsSuccessStatusCode;
-    }
+    /// <summary>
+    /// Ok = el backend aceptó. Si no, Error trae su mensaje ("Solo el dueño…")
+    /// cuando lo manda, para mostrarlo tal cual en vez de un texto genérico.
+    /// </summary>
+    public async Task<(bool Ok, string? Error)> CreateAsync(EstablishmentDto dto)
+        => await Resultado(await _apiClient.PostAsync("/api/v1/establecimientos", dto));
 
-    public async Task<bool> UpdateAsync(int id, EstablishmentDto dto)
-    {
-        var response = await _apiClient.PutAsync($"/api/v1/establecimientos/{id}", dto);
-        return response.IsSuccessStatusCode;
-    }
+    public async Task<(bool Ok, string? Error)> UpdateAsync(int id, EstablishmentDto dto)
+        => await Resultado(await _apiClient.PutAsync($"/api/v1/establecimientos/{id}", dto));
 
-    public async Task<bool> DeleteAsync(int id)
-    {
-        var response = await _apiClient.DeleteAsync($"/api/v1/establecimientos/{id}");
-        return response.IsSuccessStatusCode;
-    }
+    public async Task<(bool Ok, string? Error)> DeleteAsync(int id)
+        => await Resultado(await _apiClient.DeleteAsync($"/api/v1/establecimientos/{id}"));
+
+    private static async Task<(bool Ok, string? Error)> Resultado(HttpResponseMessage response)
+        => response.IsSuccessStatusCode
+            ? (true, null)
+            : (false, await ApiClient.LeerErrorAsync(response));
 
     // ── Personas y código QR (solo el dueño) ─────────────────────────────
 

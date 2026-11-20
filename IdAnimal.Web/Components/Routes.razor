@@ -14,6 +14,9 @@
         }
         else
         {
+            @* GuardSesion: las páginas marcadas [SoloCliente] / [SoloProductor]
+               mandan a su inicio a la sesión del otro tipo (ver TipoSesion.cs). *@
+            <GuardSesion PageType="routeData.PageType">
             <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
                 <NotAuthorized>
                     @* This shows if a user tries to access a protected page while logged out *@
@@ -29,6 +32,7 @@
                    únicamente comentarios compila a null y vuelve al default. *@
                 <Authorizing><text></text></Authorizing>
             </AuthorizeRouteView>
+            </GuardSesion>
         }
         <FocusOnNavigate RouteData="routeData" Selector="h1" />
     </Found>

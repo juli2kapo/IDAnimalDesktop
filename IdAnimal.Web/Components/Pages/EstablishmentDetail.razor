@@ -1,4 +1,5 @@
 @page "/establishments/{Id:int}"
+@attribute [SoloProductor]
 @rendermode @(new InteractiveServerRenderMode(prerender: false))
 @using IdAnimal.Shared.DTOs
 @using IdAnimal.Web.Services
@@ -15,14 +16,19 @@
         <button class="btn btn-secondary" @onclick="GoBack">
             <i class="bi bi-arrow-left"></i> Volver
         </button>
-        <div class="header-actions">
-            <button class="btn btn-primary" @onclick="ShowEditModal">
-                <i class="bi bi-pencil"></i> Editar
-            </button>
-            <button class="btn btn-danger" @onclick="ShowDeleteConfirm">
-                <i class="bi bi-trash"></i> Eliminar
-            </button>
-        </div>
+        @* Editar y eliminar son solo del dueño: el backend rechaza a encargados y
+           peones con 403 ("Solo el dueño…"), así que ni se ofrecen. *@
+        @if (establishment?.Role == "owner")
+        {
+            <div class="header-actions">
+                <button class="btn btn-primary" @onclick="ShowEditModal">
+                    <i class="bi bi-pencil"></i> Editar
+                </button>
+                <button class="btn btn-danger" @onclick="ShowDeleteConfirm">
+                    <i class="bi bi-trash"></i> Eliminar
+                </button>
+            </div>
+        }
     </div>
 
     @if (!string.IsNullOrEmpty(errorMessage))
@@ -320,7 +326,7 @@
     }
 </div>
 
-@if (showEditModal)
+@if (showEditModal && editModel is not null)
 {
     <div class="modal fade show" style="display: block;" tabindex="-1">
         <div class="modal-dialog modal-lg">
@@ -329,26 +335,26 @@
                     <h5 class="modal-title">Editar Establecimiento</h5>
                     <button type="button" class="btn-close" @onclick="HideEditModal"></button>
                 </div>
-                <EditForm Model="@establishment" OnValidSubmit="@UpdateEstablishment">
+                <EditForm Model="@editModel" OnValidSubmit="@UpdateEstablishment">
                     <div class="modal-body">
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Nombre *</label>
-                                <InputText class="form-control" @bind-Value="establishment.Name" />
+                                <InputText class="form-control" @bind-Value="editModel.Name" />
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Provincia *</label>
-                                <InputText class="form-control" @bind-Value="establishment.Province" />
+                                <InputText class="form-control" @bind-Value="editModel.Province" />
                             </div>
                         </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Código Postal</label>
-                                <InputText class="form-control" @bind-Value="establishment.PostalCode" />
+                                <InputText class="form-control" @bind-Value="editModel.PostalCode" />
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">RENSPA</label>
-                                <InputText class="form-control" @bind-Value="establishment.Renspa" />
+                                <InputText class="form-control" @bind-Value="editModel.Renspa" />
                             </div>
                         </div>
                     </div>
@@ -515,9 +521,8 @@
         border-color: var(--border-color) !important;
     }
 
-    .modal-title {
-        color: var(--text-primary) !important;
-    }
+    /* .modal-title: el color (blanco sobre el encabezado verde) lo pone
+       css/custom.css para todos los modales; acá no se pisa. */
 
     .alert {
         border-radius: var(--border-radius-sm) !important;
@@ -736,6 +741,7 @@
     private bool loadingCattle = false;
     private bool isSaving = false;
     private bool showEditModal = false;
+    private EstablishmentDto? editModel;
     private bool showDeleteConfirmModal = false;
     private string? errorMessage;
     private string? successMessage;
@@ -1027,12 +1033,28 @@
 
     private void ShowEditModal()
     {
+        if (establishment == null) return;
+        // El formulario edita una COPIA: si el guardado falla, la ficha no
+        // tiene que quedar mostrando valores que el servidor no aceptó.
+        editModel = new EstablishmentDto
+        {
+            Id = establishment.Id,
+            Name = establishment.Name,
+            Province = establishment.Province,
+            PostalCode = establishment.PostalCode,
+            Renspa = establishment.Renspa,
+            RegisterDate = establishment.RegisterDate,
+            EstablishmentRegisterDate = establishment.EstablishmentRegisterDate,
+            CattleCount = establishment.CattleCount,
+            Role = establishment.Role,
+        };
         showEditModal = true;
     }
 
     private void HideEditModal()
     {
         showEditModal = false;
+        editModel = null;
     }
 
     private void ShowDeleteConfirm()
@@ -1042,7 +1064,7 @@
 
     private async Task UpdateEstablishment()
     {
-        if (establishment == null) return;
+        if (establishment == null || editModel == null) return;
 
         isSaving = true;
         errorMessage = null;
@@ -1050,26 +1072,26 @@
 
         try
         {
-            var success = await EstablishmentService.UpdateAsync(establishment.Id, establishment);
-            if (success)
-            {
+            var (ok, error) = await EstablishmentService.UpdateAsync(establishment.Id, editModel);
+            if (ok)
                 successMessage = "Establecimiento actualizado correctamente";
-                HideEditModal();
-                await LoadEstablishment();
-            }
             else
-            {
-                errorMessage = "Error al actualizar el establecimiento";
-            }
+                errorMessage = error ?? "No se pudo actualizar el establecimiento.";
         }
         catch (Exception ex)
         {
+            Console.WriteLine($"[EstablishmentDetail] UpdateEstablishment: {ex.Message}");
             errorMessage = "Error al conectar con el servidor";
         }
         finally
         {
             isSaving = false;
         }
+
+        // Pase lo que pase, se cierra el diálogo y se muestra lo que tiene el
+        // servidor: nunca valores sin guardar.
+        HideEditModal();
+        await RecargarEstablishment();
     }
 
     private async Task DeleteEstablishment()
@@ -1082,23 +1104,36 @@
 
         try
         {
-            var success = await EstablishmentService.DeleteAsync(establishment.Id);
-            if (success)
+            var (ok, error) = await EstablishmentService.DeleteAsync(establishment.Id);
+            if (ok)
             {
                 Navigation.NavigateTo("/establishments");
+                return;
             }
-            else
-            {
-                errorMessage = "Error al eliminar el establecimiento";
-            }
+            errorMessage = error ?? "No se pudo eliminar el establecimiento.";
         }
         catch (Exception ex)
         {
+            Console.WriteLine($"[EstablishmentDetail] DeleteEstablishment: {ex.Message}");
             errorMessage = "Error al conectar con el servidor";
         }
         finally
         {
             isSaving = false;
         }
+
+        showDeleteConfirmModal = false;
+        await RecargarEstablishment();
+    }
+
+    /// Relee el establecimiento del servidor sin pisar el mensaje de error/éxito
+    /// que se acaba de mostrar (LoadEstablishment lo reemplaza si falla la carga).
+    private async Task RecargarEstablishment()
+    {
+        var error = errorMessage;
+        var exito = successMessage;
+        await LoadEstablishment();
+        errorMessage ??= error;
+        successMessage ??= exito;
     }
 }
