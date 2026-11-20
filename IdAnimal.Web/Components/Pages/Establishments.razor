@@ -192,8 +192,10 @@
 
     .page-header {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         align-items: center;
+        gap: 12px 16px;
         margin-bottom: 30px;
     }
 
@@ -329,9 +331,11 @@
         color: var(--accent-orange);
     }
 
+    /* Texto blanco sobre el verde oscuro (9.9:1); antes marrón oscuro
+       sobre verde oscuro (1.6:1, ilegible). */
     .establishments-table .badge {
         background-color: var(--accent-orange) !important;
-        color: var(--text-primary);
+        color: #fff !important;
         font-size: 13px;
         padding: 5px 10px;
     }
@@ -344,7 +348,7 @@
     .establishments-table .btn-outline-primary:hover {
         background-color: var(--accent-orange);
         border-color: var(--accent-orange);
-        color: var(--text-primary);
+        color: #fff;
     }
 
     .establishments-table .btn-outline-danger {
@@ -355,7 +359,7 @@
     .establishments-table .btn-outline-danger:hover {
         background-color: #dc3545;
         border-color: #dc3545;
-        color: var(--text-primary);
+        color: #fff;
     }
 
     .table-responsive {

@@ -222,7 +222,7 @@
                                             <thead>
                                                 <tr>
                                                     <th>Nombre</th>
-                                                    <th>Email</th>
+                                                    <th class="col-email">Email</th>
                                                     <th>Rol</th>
                                                     <th></th>
                                                 </tr>
@@ -231,8 +231,13 @@
                                                 @foreach (var m in miembros)
                                                 {
                                                     <tr>
-                                                        <td>@(string.IsNullOrWhiteSpace(m.FullName) ? "—" : m.FullName)</td>
-                                                        <td>@m.Email</td>
+                                                        <td>
+                                                            @(string.IsNullOrWhiteSpace(m.FullName) ? "—" : m.FullName)
+                                                            @* En pantallas angostas la columna Email se oculta
+                                                               y el email va debajo del nombre. *@
+                                                            <div class="email-inline">@m.Email</div>
+                                                        </td>
+                                                        <td class="col-email">@m.Email</td>
                                                         <td>
                                                             @if (m.Role == "owner")
                                                             {
@@ -304,15 +309,15 @@
                                         <div class="cattle-card-body">
                                             <div class="cattle-info-item">
                                                 <i class="bi bi-gender-ambiguous"></i>
-                                                <span>@(cattle.Gender ?? "N/A")</span>
+                                                <span>@(cattle.Gender ?? "—")</span>
                                             </div>
                                             <div class="cattle-info-item">
                                                 <i class="bi bi-speedometer"></i>
-                                                <span>@(cattle.Weight?.ToString() ?? "N/A") kg</span>
+                                                <span>@(cattle.Weight is { } kg ? $"{kg} kg" : "—")</span>
                                             </div>
                                             <div class="cattle-info-item">
                                                 <i class="bi bi-geo-alt"></i>
-                                                <span>@(cattle.Origin ?? "N/A")</span>
+                                                <span>@(cattle.Origin ?? "—")</span>
                                             </div>
                                         </div>
                                     </div>
@@ -337,6 +342,10 @@
                 </div>
                 <EditForm Model="@editModel" OnValidSubmit="@UpdateEstablishment">
                     <div class="modal-body">
+                        @if (!string.IsNullOrEmpty(editModalError))
+                        {
+                            <div class="alert alert-danger" role="alert">@editModalError</div>
+                        }
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Nombre *</label>
@@ -679,6 +688,23 @@
         max-width: 160px;
     }
 
+    .personas-table .email-inline {
+        display: none;
+        color: var(--text-secondary);
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    /* A 390px las cuatro columnas no entraban (scroll horizontal): el email
+       pasa debajo del nombre y la tabla se ajusta al ancho. */
+    @@media (max-width: 576px) {
+        .personas-table .col-email { display: none; }
+        .personas-table .email-inline { display: block; }
+        .personas-table .table td,
+        .personas-table .table th { padding: 8px 6px; }
+        .personas-table select { min-width: 0; max-width: 120px; }
+    }
+
     /* "Imprimir" saca solo el QR con el nombre del campo y el texto de ayuda. */
     @@media print {
         body * {
@@ -742,6 +768,8 @@
     private bool isSaving = false;
     private bool showEditModal = false;
     private EstablishmentDto? editModel;
+    // Error que se muestra DENTRO del diálogo de edición (falla de red).
+    private string? editModalError;
     private bool showDeleteConfirmModal = false;
     private string? errorMessage;
     private string? successMessage;
@@ -1055,6 +1083,7 @@
     {
         showEditModal = false;
         editModel = null;
+        editModalError = null;
     }
 
     private void ShowDeleteConfirm()
@@ -1069,6 +1098,7 @@
         isSaving = true;
         errorMessage = null;
         successMessage = null;
+        editModalError = null;
 
         try
         {
@@ -1080,16 +1110,19 @@
         }
         catch (Exception ex)
         {
+            // Sin respuesta del servidor no se sabe nada nuevo: el diálogo queda
+            // abierto con lo que escribió el usuario para que pueda reintentar.
             Console.WriteLine($"[EstablishmentDetail] UpdateEstablishment: {ex.Message}");
-            errorMessage = "Error al conectar con el servidor";
+            editModalError = "Error al conectar con el servidor. Revisá la conexión y volvé a intentar.";
+            return;
         }
         finally
         {
             isSaving = false;
         }
 
-        // Pase lo que pase, se cierra el diálogo y se muestra lo que tiene el
-        // servidor: nunca valores sin guardar.
+        // Respuesta del servidor (aceptó o rechazó): se cierra el diálogo y se
+        // muestra lo que tiene el servidor, nunca valores sin guardar.
         HideEditModal();
         await RecargarEstablishment();
     }

@@ -22,8 +22,12 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        var soloCliente = PageType.GetCustomAttribute<SoloClienteAttribute>() is not null;
-        var soloProductor = PageType.GetCustomAttribute<SoloProductorAttribute>() is not null;
+        // Se captura antes del await: si el usuario navega a otra página
+        // mientras se resuelve la sesión, este pase ya no corresponde y no
+        // debe redirigir ni cambiar `permitido` (lo resuelve el pase nuevo).
+        var pageType = PageType;
+        var soloCliente = pageType.GetCustomAttribute<SoloClienteAttribute>() is not null;
+        var soloProductor = pageType.GetCustomAttribute<SoloProductorAttribute>() is not null;
         if (!soloCliente && !soloProductor)
         {
             permitido = true;
@@ -34,6 +38,7 @@
         // página equivocada).
         permitido = false;
         var user = AuthState is null ? null : (await AuthState).User;
+        if (PageType != pageType) return;
         if (user?.Identity?.IsAuthenticated != true)
         {
             permitido = true;

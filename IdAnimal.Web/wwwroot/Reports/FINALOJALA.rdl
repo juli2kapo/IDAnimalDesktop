@@ -3,7 +3,12 @@
   <ReportSections>
     <ReportSection>
       <Body>
-        <Height>8.9375in</Height>
+        <!-- Hojas en blanco al final: el cuerpo medía 8.9375in (más que el alto
+             útil de la hoja, 8.5in - 2 x 0.5in = 7.5in) y el rectángulo de abajo
+             4.82in aunque la tabla termina a 1.65in. Ese blanco se conserva
+             debajo de la tabla y empujaba una hoja vacía (con 1 animal y con
+             muchos). Ahora cada contenedor mide lo que su contenido. -->
+        <Height>2.39554in</Height>
         <ReportItems>
           <Textbox Name="ReportTitle">
             <Left>0.54167in</Left>
@@ -39,7 +44,7 @@
           <Rectangle Name="KpiRectangle">
             <Left>0.19792in</Left>
             <Top>0.74984in</Top>
-            <Height>4.82292in</Height>
+            <Height>1.64567in</Height>
             <Width>8.90186in</Width>
             <Style>
               <Border>
@@ -402,6 +407,7 @@
       </Page>
     </ReportSection>
   </ReportSections>
+  <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
   <DataSources>
     <DataSource Name="CattleDataSource">
       <rd:SecurityType>None</rd:SecurityType>

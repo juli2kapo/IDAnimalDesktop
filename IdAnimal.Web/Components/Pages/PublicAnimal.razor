@@ -166,6 +166,10 @@
 @code {
     [Parameter] public string Token { get; set; } = string.Empty;
 
+    // Render estático: hay HttpContext y la respuesta todavía no empezó
+    // (sin StreamRendering), así que se puede fijar el código HTTP.
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
     private PublicAnimalDto? animal;
     private bool isLoading = true;
 
@@ -174,6 +178,11 @@
         isLoading = true;
         animal = await PublicAnimals.GetByGlobalIdAsync(Token);
         isLoading = false;
+
+        // "Animal no encontrado" con 404, no con 200: que un buscador o un
+        // lector de QR no lo tome como una ficha válida.
+        if (animal == null && HttpContext is { Response.HasStarted: false } ctx)
+            ctx.Response.StatusCode = StatusCodes.Status404NotFound;
     }
 
     /// <summary>Valor de un campo custom, o null si no está o viene vacío.</summary>
@@ -250,17 +259,22 @@
     .pub-dot { margin: 0 6px; color: var(--text-hint); }
 
     /* --- grilla de datos --- */
+    /* Las líneas entre celdas las dibuja la sombra de cada celda (que cubre el
+       hueco de 1px), no el fondo de la grilla: con un número impar de datos el
+       fondo marrón quedaba a la vista como una celda vacía color caqui. */
     .pub-grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
         gap: 1px;
         margin: 0;
-        background: var(--border-color);
+        background: var(--card-bg);
         border-bottom: 1px solid var(--border-color);
+        overflow: hidden;
     }
 
     .pub-item {
         background: var(--card-bg);
+        box-shadow: 0 0 0 1px var(--border-color);
         padding: 12px 20px 14px;
         min-width: 0;
     }
@@ -272,7 +286,7 @@
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: .05em;
-        color: var(--text-hint);
+        color: var(--text-secondary); /* era #A08060: 3.4:1 a 11.5px */
         margin-bottom: 3px;
     }
 

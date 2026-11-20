@@ -142,13 +142,16 @@ else if (!isClientUser)
         z-index: 1;
     }
 
+    /* Fondo verde oscuro sólido (blanco 9.9:1). El blanco al 18% de antes
+       aclaraba el verde y quedaba en 4.2:1 a 11px. */
     .hero-eyebrow {
         display: inline-block;
-        background: rgba(255, 255, 255, 0.18);
+        background: var(--green-dark);
+        border: 1px solid rgba(255, 255, 255, 0.35);
         color: white;
         padding: 5px 14px;
         border-radius: 20px;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 800;
         letter-spacing: 2px;
         text-transform: uppercase;

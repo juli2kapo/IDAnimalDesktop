@@ -122,9 +122,15 @@
                             <button class="btn btn-sm btn-icon btn-edit" @onclick="() => ShowEditModal(cattle)" title="Editar">
                                 <i class="bi bi-pencil"></i>
                             </button>
-                            <button class="btn btn-sm btn-icon btn-delete" @onclick="() => ConfirmDelete(cattle)" title="Eliminar">
-                                <i class="bi bi-trash"></i>
-                            </button>
+                            @* Borrar es solo del dueño del establecimiento del animal
+                               (el backend rechaza a encargados y peones con 403). *@
+                            @if (EsDueno(cattle.EstablishmentId))
+                            {
+                                <button class="btn btn-sm btn-icon btn-delete" @onclick="() => ConfirmDelete(cattle)"
+                                        title="Eliminar" aria-label="@($"Eliminar {cattle.Caravan}")">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            }
                         </div>
                     </div>
                     <div class="cattle-card-body">
@@ -707,6 +713,10 @@
     {
         await LoadData();
     }
+
+    /// El listado de establecimientos trae el rol del usuario en cada uno.
+    private bool EsDueno(int establishmentId)
+        => establishments?.FirstOrDefault(e => e.Id == establishmentId)?.Role == "owner";
 
     private async Task LoadData()
     {

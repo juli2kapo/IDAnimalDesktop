@@ -12,16 +12,20 @@
        cualquier página. Vacío = no mostrar nada hasta saber si hay sesión. *@
     <AuthorizeView>
         <Authorized>
+            @* .sidebar se estira al alto de la página (fondo y borde hasta el
+               final); .sidebar-inner es lo que queda fijo al hacer scroll. *@
             <div class="sidebar">
-                @if (context.User.FindFirst("typ")?.Value == "client")
-                {
-                    <ClientNavMenu />
-                }
-                else
-                {
-                    @* `typ` ausente = productor: los tokens viejos siguen valiendo. *@
-                    <NavMenu />
-                }
+                <div class="sidebar-inner">
+                    @if (context.User.FindFirst("typ")?.Value == "client")
+                    {
+                        <ClientNavMenu />
+                    }
+                    else
+                    {
+                        @* `typ` ausente = productor: los tokens viejos siguen valiendo. *@
+                        <NavMenu />
+                    }
+                </div>
             </div>
         </Authorized>
         <Authorizing><text></text></Authorizing>

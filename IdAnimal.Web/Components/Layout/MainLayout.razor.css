@@ -72,9 +72,17 @@ main {
         flex-direction: row;
     }
 
+    /* Antes la barra era sticky con height:100vh: en páginas largas su fondo
+       terminaba a la altura de la ventana. Ahora la columna se estira con el
+       contenido y solo el menú interno queda fijo. */
     .sidebar {
         width: 250px;
-        height: 100vh;
+        flex-shrink: 0;
+        align-self: stretch;
+        min-height: 100vh;
+    }
+
+    .sidebar-inner {
         position: sticky;
         top: 0;
     }

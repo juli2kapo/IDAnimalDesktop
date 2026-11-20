@@ -16,7 +16,9 @@
     /* Tipografía */
     --text-primary: #2C1F0A;     /* marrón muy oscuro */
     --text-secondary: #6B5A3E;   /* marrón medio */
-    --text-hint: #A08060;        /* marrón claro */
+    /* Era #A08060 (3.4:1 sobre --card-bg, 3.0:1 sobre --surface-bg): no
+       llegaba a 4.5:1 en textos chicos. #7A6244 da 5.4 / 5.1 / 4.7. */
+    --text-hint: #7A6244;        /* marrón claro */
 
     /* Bordes */
     --border-color: #B0A080;     /* marrón claro */
@@ -228,6 +230,23 @@ h1, h2, h3, h4, h5, h6 {
 .btn-outline-danger:hover {
     background-color: var(--danger) !important;
     color: white !important;
+}
+
+/* Bootstrap deja el botón deshabilitado con cursor de mano (y sin eventos,
+   así que el cursor ni siquiera se puede cambiar). Solo <button>: un <a> con
+   .disabled necesita pointer-events:none para no navegar. */
+.btn:disabled {
+    cursor: default;
+    pointer-events: auto;
+}
+
+.btn:disabled:hover {
+    transform: none;
+}
+
+.btn-secondary:disabled:hover {
+    background-color: var(--card-bg) !important;
+    border-color: var(--border-strong) !important;
 }
 
 .btn-sm {
@@ -592,6 +611,12 @@ select option {
     transform: translateY(-1px);
     box-shadow: var(--shadow-lg) !important;
     background-color: var(--hover-bg) !important;
+}
+
+/* Bootstrap pinta el <code> en #D63384: 4.2:1 sobre la tarjeta crema.
+   #A3215E es el mismo tono, más oscuro (6.7:1). */
+code {
+    color: #A3215E;
 }
 
 /* ── Badges ───────────────────────────────────────────────────── */

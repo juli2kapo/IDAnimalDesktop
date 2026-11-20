@@ -244,7 +244,15 @@
 
     .search-row {
         display: flex;
+        flex-wrap: wrap;
         gap: 10px;
+    }
+
+    /* El placeholder entero ("Caravana o caravana electrónica") no entra al
+       lado del botón a 390px: el input toma la fila y el botón baja. */
+    .search-row .form-control {
+        flex: 1 1 240px;
+        min-width: 0;
     }
 
     .filter-chips {

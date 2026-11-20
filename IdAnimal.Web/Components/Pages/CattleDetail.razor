@@ -31,9 +31,14 @@
             <button class="btn btn-primary" @onclick="ShowEditModal">
                 <i class="bi bi-pencil"></i> Editar
             </button>
-            <button class="btn btn-danger" @onclick="ShowDeleteConfirm">
-                <i class="bi bi-trash"></i> Eliminar
-            </button>
+            @* Borrar animales es solo del dueño del establecimiento (el backend
+               rechaza a encargados y peones con 403). Editar sí pueden. *@
+            @if (esDueno)
+            {
+                <button class="btn btn-danger" @onclick="ShowDeleteConfirm">
+                    <i class="bi bi-trash"></i> Eliminar
+                </button>
+            }
         </div>
     </div>
 
@@ -161,7 +166,12 @@
                     <FeedBar Label="Alimentación en el campo" Pct="@cattle.FeedPasturePct" Color="#A8C58F" />
                     <FeedBar Label="Alimentación Feedlot"     Pct="@cattle.FeedFeedlotPct" Color="#B89968" />
                     <FeedBar Label="Alimentación Orgánica"    Pct="@cattle.FeedOrganicPct" Color="#88AED4" />
-                    <FeedBar Label="Peso"                      Pct="@cattle.WeightProgressPct" Color="#D49A9A" />
+                    @* El peso en kg va en la barra verde de abajo; esta fila es el
+                       PROGRESO (%) y, sin dato, mostraba "—" al lado de "321 Kg". *@
+                    @if (cattle.WeightProgressPct.HasValue)
+                    {
+                        <FeedBar Label="Progreso de peso" Pct="@cattle.WeightProgressPct" Color="#D49A9A" />
+                    }
                 </div>
                 <div class="ca-weight-bar">
                     <span><i class="bi bi-clipboard-data"></i> Peso</span>
@@ -254,7 +264,9 @@
 
             @if (qrDataUri != null && publicUrl != null)
             {
-                <div class="ca-card ca-qr">
+                @* ca-public, no ca-qr: .ca-qr es la caja del QR de la caravana
+                   (display:flex) y convertía esta tarjeta en columnas. *@
+                <div class="ca-card ca-public">
                     <div class="ca-card-header">
                         <span class="ca-icon ca-icon-green"><i class="bi bi-qr-code"></i></span>
                         <h3>Ficha pública</h3>
@@ -557,14 +569,28 @@
 
     .page-header {
         display: flex;
+        flex-wrap: wrap;
         justify-content: space-between;
         align-items: center;
+        gap: 10px;
         margin-bottom: 30px;
     }
 
     .header-actions {
         display: flex;
+        flex-wrap: wrap;
         gap: 10px;
+    }
+
+    /* A 390px los cuatro botones no entran en una fila (la página medía
+       478px): Volver queda arriba y las acciones se apilan a lo ancho. */
+    @@media (max-width: 576px) {
+        .page-container { padding: 16px; }
+        .page-header > .btn,
+        .header-actions,
+        .header-actions .btn {
+            width: 100%;
+        }
     }
 
     .cattle-title {
@@ -874,7 +900,7 @@
     }
 
     .ca-empty {
-        color: var(--text-hint);
+        color: var(--text-secondary);
         font-style: italic;
     }
 
@@ -988,7 +1014,8 @@
 
     /* Datos personalizados / media: filas adicionales */
     .ca-custom,
-    .ca-media {
+    .ca-media,
+    .ca-public {
         grid-column: 1 / -1;
     }
 
@@ -1032,7 +1059,7 @@
     @@media (max-width: 720px) {
         .cattle-card-layout { grid-template-columns: 1fr; }
         .ca-photo, .ca-sanitary, .ca-feed,
-        .ca-caravan, .ca-attrs, .ca-custom, .ca-media {
+        .ca-caravan, .ca-attrs, .ca-custom, .ca-media, .ca-public {
             grid-column: 1 !important;
             grid-row: auto !important;
         }
@@ -1109,7 +1136,6 @@
         display: flex;
         gap: 18px;
         align-items: flex-start;
-        padding: 16px;
         flex-wrap: wrap;
     }
 
@@ -1140,7 +1166,7 @@
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         font-size: .78rem;
         color: var(--primary-green);
-        overflow-wrap: anywhere;
+        overflow-wrap: anywhere; /* solo corta si la URL no entra en la línea */
         margin-bottom: 12px;
     }
 
@@ -1207,6 +1233,8 @@
 
     private CattleDto? cattle;
     private string? establishmentRenspa;
+    // Rol del usuario en el establecimiento del animal; solo "owner" borra.
+    private bool esDueno;
     private bool isLoading = true;
     private bool loadFailed = false;
     private string imageType = "snout";
@@ -1340,6 +1368,7 @@
                     {
                         var estab = await EstablishmentService.GetByIdAsync(cattle.EstablishmentId);
                         establishmentRenspa = estab?.Renspa;
+                        esDueno = estab?.Role == "owner";
                     }
                 }
                 catch
@@ -1370,10 +1399,11 @@
         }
     }
 
-    /// Rutas servibles de una lista de medios, con las no excluidas primero.
+    /// Rutas servibles de una lista de medios. Las excluidas por la revisión
+    /// no se muestran (ni como principal ni en la galería).
     private static IEnumerable<string> Rutas(IEnumerable<CattleMediaDto>? medios)
         => (medios ?? Enumerable.Empty<CattleMediaDto>())
-            .OrderBy(m => m.Excluded)
+            .Where(m => !m.Excluded)
             .Select(m => m.Url)
             .Where(u => !string.IsNullOrWhiteSpace(u))
             .Select(u => u!);
@@ -1395,7 +1425,8 @@
 
             using var stream = new MemoryStream(pdfBytes);
             using var streamRef = new DotNetStreamReference(stream);
-            var nombre = string.Concat((cattle.Caravan ?? cattle.Id.ToString())
+            var nombre = string.Concat((string.IsNullOrWhiteSpace(cattle.Caravan)
+                    ? cattle.Id.ToString() : cattle.Caravan)
                 .Select(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_' ? ch : '_'));
             await JS.InvokeVoidAsync("downloadFileFromStream",
                 $"Reporte_Animal_{nombre}_{DateTime.Now:yyyyMMdd_HHmm}.pdf", streamRef);
