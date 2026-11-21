@@ -7,7 +7,11 @@
              útil de la hoja, 8.5in - 2 x 0.5in = 7.5in) y el rectángulo de abajo
              4.82in aunque la tabla termina a 1.65in. Ese blanco se conserva
              debajo de la tabla y empujaba una hoja vacía (con 1 animal y con
-             muchos). Ahora cada contenedor mide lo que su contenido. -->
+             muchos). Ahora cada contenedor mide lo que su contenido.
+             La tabla va directo en el cuerpo, no dentro de KpiRectangle: dentro
+             del rectángulo, cuando las filas llenaban justo la última hoja
+             (p. ej. 50 animales = 20 + 30), el cierre del rectángulo agregaba
+             una hoja en blanco al final. -->
         <Height>2.39554in</Height>
         <ReportItems>
           <Textbox Name="ReportTitle">
@@ -44,7 +48,7 @@
           <Rectangle Name="KpiRectangle">
             <Left>0.19792in</Left>
             <Top>0.74984in</Top>
-            <Height>1.64567in</Height>
+            <Height>0.87061in</Height>
             <Width>8.90186in</Width>
             <Style>
               <Border>
@@ -196,200 +200,200 @@
                 </ReportItems>
               </Rectangle>
 
-              <Tablix Name="CattleTable">
-                <Left>0.30192in</Left>
-                <Top>1.0957in</Top>
-                <Height>0.54997in</Height>
-                <Width>8.29769in</Width>
-                <CustomProperties>
-                  <CustomProperty>
-                    <Name>MaxRowCount</Name>
-                    <Value>100000</Value>
-                  </CustomProperty>
-                  <CustomProperty>
-                    <Name>MaxColumnCount</Name>
-                    <Value>20</Value>
-                  </CustomProperty>
-                </CustomProperties>
-                <DataSetName>CattleDataSet</DataSetName>
-                <TablixBody>
-                  <TablixColumns>
-                    <TablixColumn><Width>1.71631in</Width></TablixColumn>
-                    <TablixColumn><Width>1.21582in</Width></TablixColumn>
-                    <TablixColumn><Width>1.71631in</Width></TablixColumn>
-                    <TablixColumn><Width>1.01579in</Width></TablixColumn>
-                    <TablixColumn><Width>1.21582in</Width></TablixColumn>
-                    <TablixColumn><Width>1.41764in</Width></TablixColumn>
-                  </TablixColumns>
-                  <TablixRows>
-                    <TablixRow>
-                      <Height>0.29997in</Height>
-                      <TablixCells>
-                        <TablixCell><CellContents><Textbox Name="CaravanHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><PaddingLeft>5pt</PaddingLeft><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Caravana</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
-                        <TablixCell><CellContents><Textbox Name="WeightHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><PaddingRight>5pt</PaddingRight><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Peso (kg)</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
-                        <TablixCell><CellContents><Textbox Name="OriginHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Origen</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
-                        <TablixCell><CellContents><Textbox Name="AgeHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Edad</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
-                        <TablixCell><CellContents><Textbox Name="GenderHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Género</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
-                        <TablixCell><CellContents><Textbox Name="GDMHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><PaddingRight>5pt</PaddingRight><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>GDM</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
-                      </TablixCells>
-                    </TablixRow>
-                    <TablixRow>
-                      <Height>0.25000in</Height>
-                      <TablixCells>
-                        <TablixCell>
-                          <CellContents>
-                            <Textbox Name="Caravan">
-                              <Style>
-                                <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F5F7F9", "White")</BackgroundColor>
-                                <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
-                                <VerticalAlign>Middle</VerticalAlign>
-                                <PaddingLeft>5pt</PaddingLeft>
-                              </Style>
-                              <Paragraphs>
-                                <Paragraph>
-                                  <TextRuns>
-                                    <TextRun>
-                                      <Value>=Fields!Caravan.Value</Value>
-                                      <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
-                                    </TextRun>
-                                  </TextRuns>
-                                  <Style><TextAlign>Left</TextAlign></Style>
-                                </Paragraph>
-                              </Paragraphs>
-                            </Textbox>
-                          </CellContents>
-                        </TablixCell>
-                        <TablixCell>
-                          <CellContents>
-                            <Textbox Name="Weight">
-                              <Style>
-                                <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F5F7F9", "White")</BackgroundColor>
-                                <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
-                                <VerticalAlign>Middle</VerticalAlign>
-                                <PaddingRight>5pt</PaddingRight>
-                              </Style>
-                              <Paragraphs>
-                                <Paragraph>
-                                  <TextRuns>
-                                    <TextRun>
-                                      <Value>=IIF(IsNothing(Fields!Weight.Value) OR Fields!Weight.Value = "NA" OR Fields!Weight.Value = "", "-", Fields!Weight.Value)</Value>
-                                      <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
-                                    </TextRun>
-                                  </TextRuns>
-                                  <Style><TextAlign>Right</TextAlign></Style>
-                                </Paragraph>
-                              </Paragraphs>
-                            </Textbox>
-                          </CellContents>
-                        </TablixCell>
-                        <TablixCell>
-                          <CellContents>
-                            <Textbox Name="Origin">
-                              <Style>
-                                <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F5F7F9", "White")</BackgroundColor>
-                                <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
-                                <VerticalAlign>Middle</VerticalAlign>
-                              </Style>
-                              <Paragraphs>
-                                <Paragraph>
-                                  <TextRuns>
-                                    <TextRun>
-                                      <Value>=IIF(IsNothing(Fields!Origin.Value) OR Fields!Origin.Value = "NA" OR Fields!Origin.Value = "", "—", Fields!Origin.Value)</Value>
-                                      <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
-                                    </TextRun>
-                                  </TextRuns>
-                                  <Style><TextAlign>Center</TextAlign></Style>
-                                </Paragraph>
-                              </Paragraphs>
-                            </Textbox>
-                          </CellContents>
-                        </TablixCell>
-                        <TablixCell>
-                          <CellContents>
-                            <Textbox Name="Age">
-                              <Style>
-                                <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F5F7F9", "White")</BackgroundColor>
-                                <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
-                                <VerticalAlign>Middle</VerticalAlign>
-                              </Style>
-                              <Paragraphs>
-                                <Paragraph>
-                                  <TextRuns>
-                                    <TextRun>
-                                      <Value>=IIF(IsNothing(Fields!Age.Value) OR Fields!Age.Value = "NA" OR Fields!Age.Value = "N/A" OR Fields!Age.Value = "", "-", Fields!Age.Value)</Value>
-                                      <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
-                                    </TextRun>
-                                  </TextRuns>
-                                  <Style><TextAlign>Center</TextAlign></Style>
-                                </Paragraph>
-                              </Paragraphs>
-                            </Textbox>
-                          </CellContents>
-                        </TablixCell>
-                        <TablixCell>
-                          <CellContents>
-                            <Textbox Name="Gender">
-                              <Style>
-                                <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F5F7F9", "White")</BackgroundColor>
-                                <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
-                                <VerticalAlign>Middle</VerticalAlign>
-                              </Style>
-                              <Paragraphs>
-                                <Paragraph>
-                                  <TextRuns>
-                                    <TextRun>
-                                      <Value>=IIF(IsNothing(Fields!Gender.Value) OR Fields!Gender.Value = "NA" OR Fields!Gender.Value = "", "—", Fields!Gender.Value)</Value>
-                                      <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
-                                    </TextRun>
-                                  </TextRuns>
-                                  <Style><TextAlign>Center</TextAlign></Style>
-                                </Paragraph>
-                              </Paragraphs>
-                            </Textbox>
-                          </CellContents>
-                        </TablixCell>
-                        <TablixCell>
-                          <CellContents>
-                            <Textbox Name="GDM">
-                              <Style>
-                                <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F5F7F9", "White")</BackgroundColor>
-                                <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
-                                <VerticalAlign>Middle</VerticalAlign>
-                                <PaddingRight>5pt</PaddingRight>
-                              </Style>
-                              <Paragraphs>
-                                <Paragraph>
-                                  <TextRuns>
-                                    <TextRun>
-                                      <Value>=IIF(IsNothing(Fields!GDM.Value) OR Fields!GDM.Value = "NA" OR Fields!GDM.Value = "", "-", Fields!GDM.Value)</Value>
-                                      <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
-                                    </TextRun>
-                                  </TextRuns>
-                                  <Style><TextAlign>Right</TextAlign></Style>
-                                </Paragraph>
-                              </Paragraphs>
-                            </Textbox>
-                          </CellContents>
-                        </TablixCell>
-                      </TablixCells>
-                    </TablixRow>
-                  </TablixRows>
-                </TablixBody>
-                <TablixColumnHierarchy>
-                  <TablixMembers>
-                    <TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember />
-                  </TablixMembers>
-                </TablixColumnHierarchy>
-                <TablixRowHierarchy>
-                  <TablixMembers>
-                    <TablixMember><KeepWithGroup>After</KeepWithGroup></TablixMember>
-                    <TablixMember><Group Name="Details" /></TablixMember>
-                  </TablixMembers>
-                </TablixRowHierarchy>
-              </Tablix>
             </ReportItems>
             <KeepTogether>true</KeepTogether>
           </Rectangle>
+          <Tablix Name="CattleTable">
+            <Left>0.49984in</Left>
+            <Top>1.84554in</Top>
+            <Height>0.54997in</Height>
+            <Width>8.29769in</Width>
+            <CustomProperties>
+              <CustomProperty>
+                <Name>MaxRowCount</Name>
+                <Value>100000</Value>
+              </CustomProperty>
+              <CustomProperty>
+                <Name>MaxColumnCount</Name>
+                <Value>20</Value>
+              </CustomProperty>
+            </CustomProperties>
+            <DataSetName>CattleDataSet</DataSetName>
+            <TablixBody>
+              <TablixColumns>
+                <TablixColumn><Width>1.71631in</Width></TablixColumn>
+                <TablixColumn><Width>1.21582in</Width></TablixColumn>
+                <TablixColumn><Width>1.71631in</Width></TablixColumn>
+                <TablixColumn><Width>1.01579in</Width></TablixColumn>
+                <TablixColumn><Width>1.21582in</Width></TablixColumn>
+                <TablixColumn><Width>1.41764in</Width></TablixColumn>
+              </TablixColumns>
+              <TablixRows>
+                <TablixRow>
+                  <Height>0.29997in</Height>
+                  <TablixCells>
+                    <TablixCell><CellContents><Textbox Name="CaravanHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><PaddingLeft>5pt</PaddingLeft><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Caravana</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="WeightHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><PaddingRight>5pt</PaddingRight><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Peso (kg)</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="OriginHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Origen</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="AgeHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Edad</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="GenderHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Género</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="GDMHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><PaddingRight>5pt</PaddingRight><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>GDM</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                  </TablixCells>
+                </TablixRow>
+                <TablixRow>
+                  <Height>0.25000in</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Caravan">
+                          <Style>
+                            <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F5F7F9", "White")</BackgroundColor>
+                            <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>5pt</PaddingLeft>
+                          </Style>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Caravan.Value</Value>
+                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style><TextAlign>Left</TextAlign></Style>
+                            </Paragraph>
+                          </Paragraphs>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Weight">
+                          <Style>
+                            <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F5F7F9", "White")</BackgroundColor>
+                            <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingRight>5pt</PaddingRight>
+                          </Style>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=IIF(IsNothing(Fields!Weight.Value) OR Fields!Weight.Value = "NA" OR Fields!Weight.Value = "", "-", Fields!Weight.Value)</Value>
+                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style><TextAlign>Right</TextAlign></Style>
+                            </Paragraph>
+                          </Paragraphs>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Origin">
+                          <Style>
+                            <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F5F7F9", "White")</BackgroundColor>
+                            <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                          </Style>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=IIF(IsNothing(Fields!Origin.Value) OR Fields!Origin.Value = "NA" OR Fields!Origin.Value = "", "—", Fields!Origin.Value)</Value>
+                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style><TextAlign>Center</TextAlign></Style>
+                            </Paragraph>
+                          </Paragraphs>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Age">
+                          <Style>
+                            <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F5F7F9", "White")</BackgroundColor>
+                            <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                          </Style>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=IIF(IsNothing(Fields!Age.Value) OR Fields!Age.Value = "NA" OR Fields!Age.Value = "N/A" OR Fields!Age.Value = "", "-", Fields!Age.Value)</Value>
+                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style><TextAlign>Center</TextAlign></Style>
+                            </Paragraph>
+                          </Paragraphs>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Gender">
+                          <Style>
+                            <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F5F7F9", "White")</BackgroundColor>
+                            <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                          </Style>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=IIF(IsNothing(Fields!Gender.Value) OR Fields!Gender.Value = "NA" OR Fields!Gender.Value = "", "—", Fields!Gender.Value)</Value>
+                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style><TextAlign>Center</TextAlign></Style>
+                            </Paragraph>
+                          </Paragraphs>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="GDM">
+                          <Style>
+                            <BackgroundColor>=IIF(RowNumber(Nothing) Mod 2 = 0, "#F5F7F9", "White")</BackgroundColor>
+                            <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingRight>5pt</PaddingRight>
+                          </Style>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=IIF(IsNothing(Fields!GDM.Value) OR Fields!GDM.Value = "NA" OR Fields!GDM.Value = "", "-", Fields!GDM.Value)</Value>
+                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style><TextAlign>Right</TextAlign></Style>
+                            </Paragraph>
+                          </Paragraphs>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+              </TablixRows>
+            </TablixBody>
+            <TablixColumnHierarchy>
+              <TablixMembers>
+                <TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember />
+              </TablixMembers>
+            </TablixColumnHierarchy>
+            <TablixRowHierarchy>
+              <TablixMembers>
+                <TablixMember><KeepWithGroup>After</KeepWithGroup></TablixMember>
+                <TablixMember><Group Name="Details" /></TablixMember>
+              </TablixMembers>
+            </TablixRowHierarchy>
+          </Tablix>
         </ReportItems>
       </Body>
       <Width>9.41667in</Width>
