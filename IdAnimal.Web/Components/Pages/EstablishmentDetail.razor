@@ -235,7 +235,8 @@
                                                             @(string.IsNullOrWhiteSpace(m.FullName) ? "—" : m.FullName)
                                                             @* En pantallas angostas la columna Email se oculta
                                                                y el email va debajo del nombre. *@
-                                                            <div class="email-inline">@m.Email</div>
+                                                            @* El <wbr> deja cortar justo después de la @ en vez de a mitad del dominio. *@
+                                                            <div class="email-inline" title="@m.Email">@EmailLocal(m.Email)<wbr />@EmailDomain(m.Email)</div>
                                                         </td>
                                                         <td class="col-email">@m.Email</td>
                                                         <td>
@@ -692,7 +693,7 @@
         display: none;
         color: var(--text-secondary);
         font-size: 12px;
-        overflow-wrap: anywhere;
+        overflow-wrap: break-word; /* solo parte una mitad si sola no entra */
     }
 
     /* A 390px las cuatro columnas no entraban (scroll horizontal): el email
@@ -702,7 +703,14 @@
         .personas-table .email-inline { display: block; }
         .personas-table .table td,
         .personas-table .table th { padding: 8px 6px; }
-        .personas-table select { min-width: 0; max-width: 120px; }
+        /* Con max-width 120px la flecha se comía la "n" de "Peón": ancho
+           mínimo para "Encargado" entero y menos relleno a la derecha. */
+        .personas-table select {
+            min-width: 7.75rem;
+            max-width: none;
+            padding-right: 1.75rem;
+            background-position: right .4rem center;
+        }
     }
 
     /* "Imprimir" saca solo el QR con el nombre del campo y el texto de ayuda. */
@@ -786,6 +794,21 @@
     // componente, el diff no toca el DOM y el <select> seguiría mostrando el rol
     // que no se guardó. Subir este número recrea los selectores con el rol real.
     private int rolesRenderVersion = 0;
+
+    // Email partido en "usuario@" y "dominio" para poner un <wbr> entre ambos.
+    private static string EmailLocal(string? email)
+    {
+        if (string.IsNullOrEmpty(email)) return "";
+        var at = email.IndexOf('@');
+        return at < 0 ? email : email[..(at + 1)];
+    }
+
+    private static string EmailDomain(string? email)
+    {
+        if (string.IsNullOrEmpty(email)) return "";
+        var at = email.IndexOf('@');
+        return at < 0 ? "" : email[(at + 1)..];
+    }
 
     protected override async Task OnInitializedAsync()
     {

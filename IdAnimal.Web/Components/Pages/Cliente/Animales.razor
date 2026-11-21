@@ -325,7 +325,10 @@
         border: 1.5px solid var(--border-color);
         border-radius: var(--border-radius);
         box-shadow: var(--shadow);
-        overflow: hidden;
+        /* Era overflow: hidden, que pisaba el scroll de .table-responsive y a
+           390px la tabla quedaba cortada en CARAVANA. auto igual recorta las
+           esquinas redondeadas. */
+        overflow-x: auto;
     }
 
     .portal-table {

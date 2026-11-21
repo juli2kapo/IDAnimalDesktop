@@ -281,6 +281,12 @@
 
     .pub-item-wide { grid-column: 1 / -1; }
 
+    /* Si los datos de a dos quedan impares, el último ocupa la fila entera en
+       vez de dejar una celda vacía a su derecha (las anchas no cuentan). */
+    .pub-item:last-child:nth-child(odd of .pub-item:not(.pub-item-wide)) {
+        grid-column: 1 / -1;
+    }
+
     .pub-item dt {
         font-size: .72rem;
         font-weight: 700;
