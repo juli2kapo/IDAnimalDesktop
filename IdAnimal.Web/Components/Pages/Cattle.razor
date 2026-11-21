@@ -144,9 +144,11 @@
                                 <i class="bi bi-image"></i>
                             }
 
-                            @if (cattle.ImageCount > 0)
+                            @* photo_count incluye las fotos de caravana; image_count solo
+                               morro+cuerpo (lo que sincroniza la app). Backend viejo: image_count. *@
+                            @if ((cattle.PhotoCount ?? cattle.ImageCount) is var fotos && fotos > 0)
                             {
-                                <span class="image-badge">@cattle.ImageCount</span>
+                                <span class="image-badge">@fotos</span>
                             }
                         </div>
                         <div class="cattle-info">
@@ -931,7 +933,18 @@
             Weight = cattle.Weight,
             Origin = cattle.Origin,
             Gender = cattle.Gender,
-            GDM = cattle.GDM
+            GDM = cattle.GDM,
+            Name = cattle.Name,
+            CustomData = cattle.CustomData,
+            // El PUT manda todos estos campos y el backend toma un null explícito
+            // como "borrar": si no se copian, editar desde el listado los vacía.
+            BirthDate = cattle.BirthDate,
+            SanitaryHistory = cattle.SanitaryHistory,
+            FeedPasturePct = cattle.FeedPasturePct,
+            FeedFeedlotPct = cattle.FeedFeedlotPct,
+            FeedOrganicPct = cattle.FeedOrganicPct,
+            WeightProgressPct = cattle.WeightProgressPct,
+            Certifications = cattle.Certifications
         };
         isEditMode = true;
         showModal = true;

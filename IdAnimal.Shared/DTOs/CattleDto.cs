@@ -14,6 +14,9 @@ public class CattleDto
     public int EstablishmentId { get; set; }
     public string? EstablishmentName { get; set; }
     public int ImageCount { get; set; }
+    /// <summary>Todas las fotos no excluidas, incluida la caravana (`photo_count`).
+    /// Null si el backend no lo manda: usar ImageCount.</summary>
+    public int? PhotoCount { get; set; }
     public int VideoCount { get; set; }
     public string? MainImageUrl { get; set; }
     public Dictionary<string, string>? CustomData { get; set; }
