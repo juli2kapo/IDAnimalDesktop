@@ -189,7 +189,7 @@
                                           : v.ApiKeyNombre is not null ? $"API · {v.ApiKeyNombre}"
                                           : "Portal")
                                     </span>
-                                    <span class="tl-date">@v.CreatedAt</span>
+                                    <span class="tl-date">@FechaAr.Mostrar(v.CreatedAt)</span>
                                 </div>
                                 @if (v.Distance is not null || v.Threshold is not null)
                                 {

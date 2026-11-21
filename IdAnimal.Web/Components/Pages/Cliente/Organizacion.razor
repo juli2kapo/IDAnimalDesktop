@@ -122,7 +122,7 @@
                 <div class="alert alert-success mt-3 mb-0">
                     <div class="fw-bold">Invitación para @creada.Email</div>
                     <div class="small mb-2">
-                        Mandale este link. Sirve una sola vez y vence el @FechaAr(creada.ExpiresAt).
+                        Mandale este link. Sirve una sola vez y vence el @FechaAr.Mostrar(creada.ExpiresAt).
                         <strong>No se puede volver a ver:</strong> si se pierde,
                         revocala y creá otra.
                     </div>
@@ -174,7 +174,7 @@
                                         <span class="badge bg-secondary ms-2">admin</span>
                                     }
                                 </td>
-                                <td class="small">@FechaAr(i.ExpiresAt)</td>
+                                <td class="small">@FechaAr.Mostrar(i.ExpiresAt)</td>
                                 <td class="small text-muted-soft">@(i.InvitadoPor ?? "—")</td>
                                 <td class="text-end">
                                     <button class="btn btn-sm btn-outline-danger"
@@ -341,8 +341,8 @@
                                 </td>
                                 <td class="font-monospace small">ida_live_@(k.Prefix)…</td>
                                 <td class="small">@(k.CreatedByNombre ?? "IdAnimal")</td>
-                                <td class="small">@FechaAr(k.CreatedAt)</td>
-                                <td class="small">@(k.LastUsedAt is null ? "nunca" : FechaAr(k.LastUsedAt))</td>
+                                <td class="small">@FechaAr.Mostrar(k.CreatedAt)</td>
+                                <td class="small">@(k.LastUsedAt is null ? "nunca" : FechaAr.Mostrar(k.LastUsedAt))</td>
                                 <td class="text-end">
                                     @if (k.RevokedAt is null)
                                     {
@@ -360,21 +360,6 @@
 </div>
 
 @code {
-    // Argentina es UTC-3 todo el año (sin horario de verano): offset fijo, sin
-    // depender de la base de zonas horarias del servidor (Linux vs Windows).
-    private static readonly TimeSpan HoraArgentina = TimeSpan.FromHours(-3);
-
-    /// ISO 8601 del backend ("2026-11-27T14:37:57.863482+00:00") → "27/11/2026 11:37".
-    /// Si no se puede leer, se muestra tal cual antes que nada.
-    private static string FechaAr(string? iso)
-    {
-        if (string.IsNullOrWhiteSpace(iso)) return "—";
-        return DateTimeOffset.TryParse(iso, System.Globalization.CultureInfo.InvariantCulture,
-                   System.Globalization.DateTimeStyles.AssumeUniversal, out var f)
-            ? f.ToOffset(HoraArgentina).ToString("dd/MM/yyyy HH:mm")
-            : iso;
-    }
-
     // ── Usuarios / roles ──────────────────────────────────────────────
     private List<UsuarioClienteDto>? usuarios;
     private bool cargandoUsuarios = true;

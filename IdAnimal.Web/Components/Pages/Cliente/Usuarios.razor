@@ -31,7 +31,7 @@
             <div class="alert alert-success mt-3 mb-0">
                 <div class="fw-bold">Invitación para @creada.Email</div>
                 <div class="small mb-2">
-                    Mandale este link. Sirve una sola vez y vence el @creada.ExpiresAt.
+                    Mandale este link. Sirve una sola vez y vence el @FechaAr.Mostrar(creada.ExpiresAt).
                     <strong>No se puede volver a ver:</strong> si se pierde,
                     revocala y creá otra.
                 </div>
@@ -75,7 +75,7 @@
                                 <span class="badge bg-secondary ms-2">admin</span>
                             }
                         </td>
-                        <td class="small">@i.ExpiresAt</td>
+                        <td class="small">@FechaAr.Mostrar(i.ExpiresAt)</td>
                         <td class="small text-secondary">@(i.InvitadoPor ?? "—")</td>
                         <td class="text-end">
                             <button class="btn btn-sm btn-outline-danger"
