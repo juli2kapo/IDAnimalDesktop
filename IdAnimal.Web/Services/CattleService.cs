@@ -30,6 +30,37 @@ public class CattleService
         return await _apiClient.GetAsync<CattleDetailDto>($"/api/v1/ganado/{id}");
     }
 
+    /// <summary>
+    /// Último pesaje con peso de una caravana electrónica (para la ficha PDF).
+    /// El backend solo devuelve pesajes de sesiones que subió este usuario: si
+    /// no hay, o algo falla, vuelve (null, null) y la ficha no lo muestra.
+    /// </summary>
+    public async Task<(string? Fecha, decimal? Peso)> GetUltimoPesajeAsync(string? eid)
+    {
+        if (string.IsNullOrWhiteSpace(eid)) return (null, null);
+        try
+        {
+            var lista = await _apiClient.GetAsync<List<JsonElement>>(
+                $"/api/v1/pesajes/animales/{Uri.EscapeDataString(eid.Trim())}?limit=20");
+            // Vienen del más nuevo al más viejo; un pesaje sin peso no cuenta.
+            foreach (var ev in lista ?? new())
+            {
+                if (ev.ValueKind != JsonValueKind.Object) continue;
+                if (!ev.TryGetProperty("peso_kg", out var p) || p.ValueKind != JsonValueKind.Number) continue;
+                var peso = p.GetDecimal();
+                if (peso <= 0) continue;
+                var fecha = ev.TryGetProperty("pesado_en", out var f) && f.ValueKind == JsonValueKind.String
+                    ? f.GetString() : null;
+                return (fecha, peso);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CattleService] No se pudo leer el último pesaje: {ex.Message}");
+        }
+        return (null, null);
+    }
+
     /// Contadores que calcula el servidor. No se mandan nunca: el backend los
     /// tipa como int y un null explícito (PhotoCount es int?) daba 422 en todo
     /// alta y edición desde la web.

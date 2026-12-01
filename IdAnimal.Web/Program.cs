@@ -19,7 +19,8 @@ builder.Services.AddScoped<AuthStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(provider => 
     provider.GetRequiredService<AuthStateProvider>());
 builder.Services.AddAuthorization();
-builder.Services.AddScoped<ReportGenerationService>();
+// Cliente HTTP propio: la ficha PDF de un animal baja la foto de morro del API.
+builder.Services.AddHttpClient<ReportGenerationService>();
 
 // Add HTTP clients
 builder.Services.AddHttpClient<AuthService>();

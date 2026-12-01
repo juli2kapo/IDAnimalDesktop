@@ -1310,6 +1310,8 @@
     private bool isGeneratingReport = false;
 
     private List<string> displayImages = new();
+    // Primera foto de morro (Snout) no excluida, para la ficha PDF.
+    private string? fotoMorroUrl;
     private List<string> displayVideos = new();
     private bool showImageModal = false;
     private string? currentImageUrl;
@@ -1423,6 +1425,11 @@
 
                 displayVideos = Rutas(detailDto.Videos).ToList();
 
+                // Para la ficha PDF: la primera foto de morro; si no hay, la principal.
+                fotoMorroUrl = Rutas((detailDto.Images ?? new()).Where(i =>
+                        string.Equals(i.ImageType, "Snout", StringComparison.OrdinalIgnoreCase)))
+                    .FirstOrDefault();
+
                 // RENSPA del establecimiento dueño (si está disponible)
                 try
                 {
@@ -1465,17 +1472,28 @@
     private static string? PrimeraImagen(IEnumerable<CattleMediaDto>? imagenes)
         => Rutas(imagenes).FirstOrDefault();
 
-    /// PDF de ESTE animal, con el mismo reporte (Bold Reports) que el del rodeo
-    /// completo en Configuración, pero con una sola fila.
+    /// PDF de ESTE animal: una ficha (FichaAnimal.rdl) con sus datos, la foto
+    /// de morro principal y el QR de la ficha pública. El reporte del rodeo
+    /// completo (Configuración) es otro.
     private async Task DownloadPdfReport()
     {
-        if (cattle == null) return;
+        if (cattle == null || cattleCargado == null) return;
         isGeneratingReport = true;
         errorMessage = null;
         try
         {
-            var pdfBytes = await ReportService.GenerateCattlePdfReportAsync(
-                new List<CattleDto> { cattle }, cattle.EstablishmentName ?? "");
+            // Con lo que vino del servidor, no con lo que se esté tocando en el
+            // modal de edición sin guardar.
+            var animal = cattleCargado;
+            var (fechaPesaje, pesoPesaje) = await CattleService.GetUltimoPesajeAsync(animal.Eid);
+            var pdfBytes = await ReportService.GenerateAnimalSheetPdfAsync(
+                new ReportGenerationService.FichaAnimalPdf(
+                    animal,
+                    establishmentRenspa,
+                    fotoMorroUrl ?? displayImages.FirstOrDefault(),
+                    fechaPesaje,
+                    pesoPesaje,
+                    publicUrl));
 
             using var stream = new MemoryStream(pdfBytes);
             using var streamRef = new DotNetStreamReference(stream);

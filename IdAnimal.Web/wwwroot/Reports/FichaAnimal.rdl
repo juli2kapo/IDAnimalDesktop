@@ -1,0 +1,376 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ficha de UN animal (botón "Descargar reporte PDF" de la página del animal).
+     El reporte del rodeo completo es FINALOJALA.rdl; este no lo toca.
+     Datos (ReportGenerationService.GenerateAnimalSheetPdfAsync):
+       - FichaDataSet: una fila por dato (Orden, Seccion, Etiqueta, Valor).
+       - EncabezadoDataSet: una sola fila con caravana, subtítulo, foto de morro
+         (bytes JPEG/PNG o vacío), QR de la ficha pública (PNG) y su enlace. -->
+<Report xmlns:rd="http://schemas.microsoft.com/SQLServer/reporting/reportdesigner" xmlns="http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition">
+  <ReportSections>
+    <ReportSection>
+      <Body>
+        <Height>3.4in</Height>
+        <ReportItems>
+          <Textbox Name="Titulo">
+            <Left>0in</Left>
+            <Top>0in</Top>
+            <Height>0.35in</Height>
+            <Width>4.8in</Width>
+            <CanGrow>true</CanGrow>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>FICHA DEL ANIMAL</Value>
+                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>11pt</FontSize><FontWeight>Bold</FontWeight><Color>#2874A6</Color></Style>
+                  </TextRun>
+                </TextRuns>
+              </Paragraph>
+            </Paragraphs>
+            <Style><VerticalAlign>Middle</VerticalAlign></Style>
+          </Textbox>
+          <Textbox Name="Caravana">
+            <Left>0in</Left>
+            <Top>0.3in</Top>
+            <Height>0.55in</Height>
+            <Width>4.8in</Width>
+            <CanGrow>true</CanGrow>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>=First(Fields!Caravana.Value, "EncabezadoDataSet")</Value>
+                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>24pt</FontSize><FontWeight>Bold</FontWeight><Color>#222222</Color></Style>
+                  </TextRun>
+                </TextRuns>
+              </Paragraph>
+            </Paragraphs>
+            <Style><VerticalAlign>Middle</VerticalAlign></Style>
+          </Textbox>
+          <Textbox Name="Subtitulo">
+            <Left>0in</Left>
+            <Top>0.85in</Top>
+            <Height>0.32in</Height>
+            <Width>4.8in</Width>
+            <CanGrow>true</CanGrow>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>=First(Fields!Subtitulo.Value, "EncabezadoDataSet")</Value>
+                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>12pt</FontSize><Color>#555555</Color></Style>
+                  </TextRun>
+                </TextRuns>
+              </Paragraph>
+            </Paragraphs>
+            <Style><VerticalAlign>Middle</VerticalAlign></Style>
+          </Textbox>
+          <!-- QR de la ficha pública + enlace (sin enlace, no se muestra). -->
+          <Image Name="QrImagen">
+            <Left>0in</Left>
+            <Top>1.25in</Top>
+            <Height>1in</Height>
+            <Width>1in</Width>
+            <Source>Database</Source>
+            <Value>=First(Fields!Qr.Value, "EncabezadoDataSet")</Value>
+            <MIMEType>image/png</MIMEType>
+            <Sizing>FitProportional</Sizing>
+            <Visibility>
+              <Hidden>=IsNothing(First(Fields!Qr.Value, "EncabezadoDataSet"))</Hidden>
+            </Visibility>
+            <!-- Sin <Style> la imagen sale "#Error" (Bold Reports). -->
+            <Style><Border><Style>None</Style></Border></Style>
+          </Image>
+          <Textbox Name="QrTexto">
+            <Left>1.1in</Left>
+            <Top>1.35in</Top>
+            <Height>0.8in</Height>
+            <Width>3.7in</Width>
+            <CanGrow>true</CanGrow>
+            <Visibility>
+              <Hidden>=IsNothing(First(Fields!Qr.Value, "EncabezadoDataSet"))</Hidden>
+            </Visibility>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>Ficha pública del animal</Value>
+                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>#222222</Color></Style>
+                  </TextRun>
+                </TextRuns>
+              </Paragraph>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>Escaneá el código o entrá a este enlace. No hace falta iniciar sesión.</Value>
+                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>8.5pt</FontSize><Color>#555555</Color></Style>
+                  </TextRun>
+                </TextRuns>
+              </Paragraph>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>=First(Fields!Enlace.Value, "EncabezadoDataSet")</Value>
+                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>8.5pt</FontSize><Color>#2874A6</Color></Style>
+                  </TextRun>
+                </TextRuns>
+              </Paragraph>
+            </Paragraphs>
+            <Style><VerticalAlign>Top</VerticalAlign></Style>
+          </Textbox>
+
+          <!-- Foto de morro principal. Sin foto, en su lugar va un recuadro con texto. -->
+          <Image Name="Foto">
+            <Left>5in</Left>
+            <Top>0in</Top>
+            <Height>2.2in</Height>
+            <Width>2.2in</Width>
+            <Source>Database</Source>
+            <Value>=First(Fields!Foto.Value, "EncabezadoDataSet")</Value>
+            <MIMEType>=First(Fields!FotoMime.Value, "EncabezadoDataSet")</MIMEType>
+            <Sizing>FitProportional</Sizing>
+            <Visibility>
+              <Hidden>=IsNothing(First(Fields!Foto.Value, "EncabezadoDataSet"))</Hidden>
+            </Visibility>
+            <!-- Sin <Style> la imagen sale "#Error" (Bold Reports). -->
+            <Style><Border><Style>None</Style></Border></Style>
+          </Image>
+          <Textbox Name="SinFoto">
+            <Left>5in</Left>
+            <Top>0in</Top>
+            <Height>2.2in</Height>
+            <Width>2.2in</Width>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>Sin foto de morro</Value>
+                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><Color>#999999</Color></Style>
+                  </TextRun>
+                </TextRuns>
+                <Style><TextAlign>Center</TextAlign></Style>
+              </Paragraph>
+            </Paragraphs>
+            <Visibility>
+              <Hidden>=Not IsNothing(First(Fields!Foto.Value, "EncabezadoDataSet"))</Hidden>
+            </Visibility>
+            <Style>
+              <BackgroundColor>#F5F7F9</BackgroundColor>
+              <Border><Color>#DDDDDD</Color><Style>Solid</Style><Width>1pt</Width></Border>
+              <VerticalAlign>Middle</VerticalAlign>
+            </Style>
+          </Textbox>
+
+          <!-- Datos, agrupados por sección (una fila de título por sección). -->
+          <Tablix Name="Datos">
+            <Left>0in</Left>
+            <Top>2.4in</Top>
+            <Height>0.53in</Height>
+            <Width>7.2in</Width>
+            <DataSetName>FichaDataSet</DataSetName>
+            <TablixBody>
+              <TablixColumns>
+                <TablixColumn><Width>2.4in</Width></TablixColumn>
+                <TablixColumn><Width>4.8in</Width></TablixColumn>
+              </TablixColumns>
+              <TablixRows>
+                <TablixRow>
+                  <Height>0.3in</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="SeccionTitulo">
+                          <CanGrow>true</CanGrow>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Seccion.Value</Value>
+                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style>
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <BackgroundColor>#2874A6</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>6pt</PaddingLeft>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                        <ColSpan>2</ColSpan>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell />
+                  </TablixCells>
+                </TablixRow>
+                <TablixRow>
+                  <Height>0.23in</Height>
+                  <TablixCells>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Etiqueta">
+                          <CanGrow>true</CanGrow>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Etiqueta.Value</Value>
+                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#666666</Color></Style>
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
+                            <BackgroundColor>#F5F7F9</BackgroundColor>
+                            <VerticalAlign>Top</VerticalAlign>
+                            <PaddingLeft>6pt</PaddingLeft>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                    <TablixCell>
+                      <CellContents>
+                        <Textbox Name="Valor">
+                          <CanGrow>true</CanGrow>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!Valor.Value</Value>
+                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#222222</Color></Style>
+                                </TextRun>
+                              </TextRuns>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border><Color>#E5E7E9</Color><Style>Solid</Style></Border>
+                            <VerticalAlign>Top</VerticalAlign>
+                            <PaddingLeft>6pt</PaddingLeft>
+                            <PaddingRight>6pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell>
+                  </TablixCells>
+                </TablixRow>
+              </TablixRows>
+            </TablixBody>
+            <TablixColumnHierarchy>
+              <TablixMembers>
+                <TablixMember />
+                <TablixMember />
+              </TablixMembers>
+            </TablixColumnHierarchy>
+            <TablixRowHierarchy>
+              <TablixMembers>
+                <TablixMember>
+                  <Group Name="GrupoSeccion">
+                    <GroupExpressions>
+                      <GroupExpression>=Fields!Seccion.Value</GroupExpression>
+                    </GroupExpressions>
+                  </Group>
+                  <SortExpressions>
+                    <SortExpression>
+                      <Value>=Min(Fields!Orden.Value)</Value>
+                    </SortExpression>
+                  </SortExpressions>
+                  <TablixMembers>
+                    <TablixMember>
+                      <KeepWithGroup>After</KeepWithGroup>
+                    </TablixMember>
+                    <TablixMember>
+                      <Group Name="Detalle" />
+                      <SortExpressions>
+                        <SortExpression>
+                          <Value>=Fields!Orden.Value</Value>
+                        </SortExpression>
+                      </SortExpressions>
+                    </TablixMember>
+                  </TablixMembers>
+                </TablixMember>
+              </TablixMembers>
+            </TablixRowHierarchy>
+          </Tablix>
+
+          <Textbox Name="Generado">
+            <Left>0in</Left>
+            <Top>3.1in</Top>
+            <Height>0.3in</Height>
+            <Width>7.2in</Width>
+            <Paragraphs>
+              <Paragraph>
+                <TextRuns>
+                  <TextRun>
+                    <Value>=First(Fields!Generado.Value, "EncabezadoDataSet")</Value>
+                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>8pt</FontSize><Color>#888888</Color></Style>
+                  </TextRun>
+                </TextRuns>
+                <Style><TextAlign>Right</TextAlign></Style>
+              </Paragraph>
+            </Paragraphs>
+            <Style><VerticalAlign>Middle</VerticalAlign></Style>
+          </Textbox>
+        </ReportItems>
+      </Body>
+      <Width>7.2in</Width>
+      <Page>
+        <PageHeight>11.69in</PageHeight>
+        <PageWidth>8.27in</PageWidth>
+        <LeftMargin>0.5in</LeftMargin>
+        <RightMargin>0.5in</RightMargin>
+        <TopMargin>0.5in</TopMargin>
+        <BottomMargin>0.5in</BottomMargin>
+        <Style>
+          <FontFamily>Segoe UI</FontFamily>
+          <Border><Style>None</Style></Border>
+        </Style>
+      </Page>
+    </ReportSection>
+  </ReportSections>
+  <ConsumeContainerWhitespace>true</ConsumeContainerWhitespace>
+  <DataSources>
+    <DataSource Name="FichaDataSource">
+      <rd:SecurityType>None</rd:SecurityType>
+      <ConnectionProperties>
+        <DataProvider>System.Data.DataSet</DataProvider>
+        <ConnectString>/* Local Connection */</ConnectString>
+      </ConnectionProperties>
+    </DataSource>
+  </DataSources>
+  <DataSets>
+    <DataSet Name="FichaDataSet">
+      <Query>
+        <DataSourceName>FichaDataSource</DataSourceName>
+        <CommandText>/* Local Query */</CommandText>
+      </Query>
+      <Fields>
+        <Field Name="Orden"><DataField>Orden</DataField><rd:TypeName>System.Int32</rd:TypeName></Field>
+        <Field Name="Seccion"><DataField>Seccion</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Etiqueta"><DataField>Etiqueta</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Valor"><DataField>Valor</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+      </Fields>
+    </DataSet>
+    <DataSet Name="EncabezadoDataSet">
+      <Query>
+        <DataSourceName>FichaDataSource</DataSourceName>
+        <CommandText>/* Local Query */</CommandText>
+      </Query>
+      <Fields>
+        <Field Name="Caravana"><DataField>Caravana</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Subtitulo"><DataField>Subtitulo</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Foto"><DataField>Foto</DataField><rd:TypeName>System.Byte[]</rd:TypeName></Field>
+        <Field Name="FotoMime"><DataField>FotoMime</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Qr"><DataField>Qr</DataField><rd:TypeName>System.Byte[]</rd:TypeName></Field>
+        <Field Name="Enlace"><DataField>Enlace</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+        <Field Name="Generado"><DataField>Generado</DataField><rd:TypeName>System.String</rd:TypeName></Field>
+      </Fields>
+    </DataSet>
+  </DataSets>
+</Report>
