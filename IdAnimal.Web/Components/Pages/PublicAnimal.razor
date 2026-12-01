@@ -23,6 +23,19 @@
             <div class="spinner-border" role="status"></div>
         </div>
     }
+    else if (animal == null && !noEncontrado)
+    {
+        @* Backend caído o sin red: no es "no encontrado". La página es
+           estática (sin eventos), así que reintentar es volver a pedirla. *@
+        <div class="pub-state">
+            <div class="pub-404">
+                <div class="pub-404-mark">!</div>
+                <h1>No se pudo cargar</h1>
+                <p>Probá de nuevo en un rato.</p>
+                <a class="btn btn-primary mt-2" href="@($"/a/{Uri.EscapeDataString(Token)}")">Reintentar</a>
+            </div>
+        </div>
+    }
     else if (animal == null)
     {
         <div class="pub-state">
@@ -171,18 +184,21 @@
     [CascadingParameter] private HttpContext? HttpContext { get; set; }
 
     private PublicAnimalDto? animal;
+    private bool noEncontrado;
     private bool isLoading = true;
 
     protected override async Task OnParametersSetAsync()
     {
         isLoading = true;
-        animal = await PublicAnimals.GetByGlobalIdAsync(Token);
+        (animal, noEncontrado) = await PublicAnimals.GetByGlobalIdAsync(Token);
         isLoading = false;
 
-        // "Animal no encontrado" con 404, no con 200: que un buscador o un
-        // lector de QR no lo tome como una ficha válida.
+        // "Animal no encontrado" con 404 y "no se pudo cargar" con 503, no con
+        // 200: que un buscador o un lector de QR no lo tome como una ficha válida.
         if (animal == null && HttpContext is { Response.HasStarted: false } ctx)
-            ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+            ctx.Response.StatusCode = noEncontrado
+                ? StatusCodes.Status404NotFound
+                : StatusCodes.Status503ServiceUnavailable;
     }
 
     /// <summary>Valor de un campo custom, o null si no está o viene vacío.</summary>

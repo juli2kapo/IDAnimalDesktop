@@ -4,6 +4,7 @@
 @using IdAnimal.Shared.DTOs.Clientes
 @using IdAnimal.Web.Services
 @inject ClientPortalService Portal
+@inject AuthStateProvider AuthStateProvider
 @inject IJSRuntime JS
 
 <PageTitle>Organización — IdAnimal</PageTitle>
@@ -32,7 +33,15 @@
                 </div>
             </div>
         }
-        else if (usuarios is null || usuarios.Count == 0)
+        else if (usuarios is null)
+        {
+            <div class="inline-empty">
+                <i class="bi bi-exclamation-triangle"></i>
+                <span>No se pudo cargar. Probá de nuevo.</span>
+                <button class="btn btn-sm btn-outline-primary ms-2" @onclick="CargarUsuarios">Reintentar</button>
+            </div>
+        }
+        else if (usuarios.Count == 0)
         {
             <div class="inline-empty">
                 <i class="bi bi-person-x"></i>
@@ -55,13 +64,14 @@
                     <tbody>
                         @foreach (var u in usuarios)
                         {
-                            <tr>
+                            <tr @key="(u.Id, rolesRenderVersion)">
                                 <td><strong>@(string.IsNullOrWhiteSpace(u.FullName) ? "—" : u.FullName)</strong></td>
                                 <td class="text-muted-soft">@u.Email</td>
                                 <td class="text-center">
                                     <input class="form-check-input" type="checkbox"
                                            checked="@(u.IsClientAdmin != 0)"
-                                           disabled="@guardandoRoles.Contains(u.Id)"
+                                           disabled="@(guardandoRoles.Contains(u.Id) || u.Id == miUserId)"
+                                           title="@(u.Id == miUserId ? "No podés quitarte el permiso de administrador a vos mismo" : null)"
                                            @onchange="e => CambiarRol(u, admin: (bool)e.Value!)" />
                                 </td>
                                 <td class="text-center">
@@ -84,9 +94,8 @@
             <div class="aviso-box mt-3">
                 <i class="bi bi-info-circle"></i>
                 <span>
-                    Los cambios de permisos rigen cuando la persona vuelva a iniciar
-                    sesión: su token actual sigue teniendo los permisos viejos hasta
-                    30 días.
+                    Los cambios rigen enseguida; el menú de la persona se actualiza
+                    la próxima vez que entre.
                 </span>
             </div>
             @if (!string.IsNullOrEmpty(errorRoles))
@@ -110,7 +119,7 @@
                        placeholder="email@empresa.com" @bind="email" />
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" id="adm" @bind="esAdmin" />
-                    <label class="form-check-label" for="adm">Puede invitar a otros</label>
+                    <label class="form-check-label" for="adm">Administrador (usuarios, claves de API y campos)</label>
                 </div>
                 <button class="btn btn-primary" @onclick="Invitar" disabled="@enviando">
                     @(enviando ? "Creando…" : "Crear invitación")
@@ -149,7 +158,15 @@
                 </div>
             </div>
         }
-        else if (invitaciones is null || invitaciones.Count == 0)
+        else if (invitaciones is null)
+        {
+            <div class="inline-empty">
+                <i class="bi bi-exclamation-triangle"></i>
+                <span>No se pudo cargar. Probá de nuevo.</span>
+                <button class="btn btn-sm btn-outline-primary ms-2" @onclick="CargarInvitaciones">Reintentar</button>
+            </div>
+        }
+        else if (invitaciones.Count == 0)
         {
             <div class="inline-empty">
                 <i class="bi bi-envelope-check"></i>
@@ -222,7 +239,15 @@
                 </div>
             </div>
         }
-        else if (columnas is null || columnas.Count == 0)
+        else if (columnas is null)
+        {
+            <div class="inline-empty">
+                <i class="bi bi-exclamation-triangle"></i>
+                <span>No se pudo cargar. Probá de nuevo.</span>
+                <button class="btn btn-sm btn-outline-primary ms-2" @onclick="CargarColumnas">Reintentar</button>
+            </div>
+        }
+        else if (columnas.Count == 0)
         {
             <div class="inline-empty">
                 <i class="bi bi-card-list"></i>
@@ -313,7 +338,15 @@
                 </div>
             </div>
         }
-        else if (claves is null || claves.Count == 0)
+        else if (claves is null)
+        {
+            <div class="inline-empty mt-3">
+                <i class="bi bi-exclamation-triangle"></i>
+                <span>No se pudo cargar. Probá de nuevo.</span>
+                <button class="btn btn-sm btn-outline-primary ms-2" @onclick="CargarClaves">Reintentar</button>
+            </div>
+        }
+        else if (claves.Count == 0)
         {
             <div class="inline-empty mt-3">
                 <i class="bi bi-key"></i>
@@ -365,6 +398,12 @@
     private bool cargandoUsuarios = true;
     private readonly HashSet<int> guardandoRoles = new();
     private string errorRoles = "";
+    /// Id del usuario logueado (claim "sub"): su propio Admin no se puede tocar.
+    private int? miUserId;
+    /// Se incrementa cuando un cambio de rol falla: las filas tienen @key con
+    /// esto, así se recrean y el checkbox vuelve al valor real (si no, quedaba
+    /// tildado en pantalla aunque el servidor lo haya rechazado).
+    private int rolesRenderVersion;
 
     // ── Invitaciones ──────────────────────────────────────────────────
     private List<InvitacionDto>? invitaciones;
@@ -385,6 +424,15 @@
 
     protected override async Task OnInitializedAsync()
     {
+        try
+        {
+            var estado = await AuthStateProvider.GetAuthenticationStateAsync();
+            if (int.TryParse(estado.User.FindFirst("sub")?.Value, out var id)) miUserId = id;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Organizacion] usuario actual: {ex.Message}");
+        }
         await Task.WhenAll(CargarUsuarios(), CargarInvitaciones(), CargarColumnas(), CargarClaves());
     }
 
@@ -395,13 +443,13 @@
         cargandoUsuarios = true;
         try
         {
+            // null = falló el pedido: la sección muestra "No se pudo cargar".
             usuarios = await Portal.GetUsuariosAsync();
-            if (usuarios is null) errorRoles = "No se pudieron cargar los usuarios.";
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[Organizacion] CargarUsuarios: {ex}");
-            errorRoles = "No se pudieron cargar los usuarios.";
+            usuarios = null;
         }
         finally
         {
@@ -420,9 +468,10 @@
 
         guardandoRoles.Add(u.Id);
         bool ok;
+        string? motivo = null;
         try
         {
-            ok = await Portal.SetRolesAsync(u.Id, nuevoAdmin, nuevoVerify, nuevoAnnotate);
+            (ok, motivo) = await Portal.SetRolesAsync(u.Id, nuevoAdmin, nuevoVerify, nuevoAnnotate);
         }
         catch (Exception ex)
         {
@@ -442,7 +491,9 @@
         }
         else
         {
-            errorRoles = $"No se pudo actualizar el rol de {u.Email}.";
+            errorRoles = ApiClient.ConMotivo($"No se pudo actualizar el rol de {u.Email}", motivo);
+            // Recrear las filas: el checkbox vuelve a lo que de verdad tiene.
+            rolesRenderVersion++;
         }
     }
 
@@ -453,15 +504,14 @@
         cargandoInvitaciones = true;
         try
         {
+            // null = falló el pedido: la sección muestra "No se pudo cargar".
             invitaciones = await Portal.GetInvitacionesAsync();
-            if (invitaciones is null) errorInvitar = "No se pudieron cargar las invitaciones pendientes.";
         }
         catch (Exception ex)
         {
             // Un JSON inesperado no puede tumbar el circuito: se avisa y se sigue.
             Console.WriteLine($"[Organizacion] CargarInvitaciones: {ex}");
             invitaciones = null;
-            errorInvitar = "No se pudieron cargar las invitaciones pendientes.";
         }
         finally
         {
@@ -497,10 +547,11 @@
     {
         errorInvitar = "";
         bool ok;
-        try { ok = await Portal.RevocarInvitacionAsync(id); }
+        string? motivo = null;
+        try { (ok, motivo) = await Portal.RevocarInvitacionAsync(id); }
         catch (Exception ex) { Console.WriteLine($"[Organizacion] Revocar: {ex}"); ok = false; }
         if (ok) await CargarInvitaciones();
-        else errorInvitar = "No se pudo revocar.";
+        else errorInvitar = ApiClient.ConMotivo("No se pudo revocar", motivo);
     }
 
     private async Task CopiarUrl()
@@ -516,13 +567,13 @@
         cargandoColumnas = true;
         try
         {
+            // null = falló el pedido: la sección muestra "No se pudo cargar".
             columnas = await Portal.GetColumnasAsync();
-            if (columnas is null) errorColumna = "No se pudieron cargar los campos.";
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[Organizacion] CargarColumnas: {ex}");
-            errorColumna = "No se pudieron cargar los campos.";
+            columnas = null;
         }
         finally
         {
@@ -537,10 +588,13 @@
         if (string.IsNullOrWhiteSpace(nombreColumna)) { errorColumna = "Poné un nombre."; return; }
         creandoColumna = true;
         bool ok;
-        try { ok = await Portal.CrearColumnaAsync(nombreColumna.Trim()); }
-        catch (Exception ex) { Console.WriteLine($"[Organizacion] CrearColumna: {ex}"); ok = false; }
+        string? motivo;
+        try { (ok, motivo) = await Portal.CrearColumnaAsync(nombreColumna.Trim()); }
+        catch (Exception ex) { Console.WriteLine($"[Organizacion] CrearColumna: {ex}"); (ok, motivo) = (false, "no se pudo conectar"); }
         finally { creandoColumna = false; }
-        if (!ok) { errorColumna = "Ya existe un campo con ese nombre."; return; }
+        // Antes decía siempre "Ya existe un campo con ese nombre", aunque
+        // fuera otro el motivo: ahora se muestra el que da el servidor.
+        if (!ok) { errorColumna = ApiClient.ConMotivo("No se pudo crear el campo", motivo); return; }
         nombreColumna = "";
         await CargarColumnas();
     }
@@ -554,10 +608,11 @@
         if (!confirmado) return;
 
         bool ok;
-        try { ok = await Portal.BorrarColumnaAsync(c.Id); }
+        string? motivo = null;
+        try { (ok, motivo) = await Portal.BorrarColumnaAsync(c.Id); }
         catch (Exception ex) { Console.WriteLine($"[Organizacion] BorrarColumna: {ex}"); ok = false; }
         if (ok) await CargarColumnas();
-        else errorColumna = "No se pudo borrar el campo.";
+        else errorColumna = ApiClient.ConMotivo("No se pudo borrar el campo", motivo);
     }
 
     // ── Claves de API ─────────────────────────────────────────────────
@@ -567,13 +622,13 @@
         cargandoClaves = true;
         try
         {
+            // null = falló el pedido: la sección muestra "No se pudo cargar".
             claves = await Portal.GetApiKeysAsync();
-            if (claves is null) errorClave = "No se pudieron cargar las claves.";
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[Organizacion] CargarClaves: {ex}");
-            errorClave = "No se pudieron cargar las claves.";
+            claves = null;
         }
         finally
         {
@@ -609,10 +664,11 @@
             $"¿Revocar la clave «{k.Nombre}»? Cualquier sistema que la use deja de funcionar al instante.");
         if (!ok) return;
         bool revocada;
-        try { revocada = await Portal.RevocarApiKeyAsync(k.Id); }
+        string? motivo = null;
+        try { (revocada, motivo) = await Portal.RevocarApiKeyAsync(k.Id); }
         catch (Exception ex) { Console.WriteLine($"[Organizacion] RevocarClave: {ex}"); revocada = false; }
         if (revocada) await CargarClaves();
-        else errorClave = "No se pudo revocar.";
+        else errorClave = ApiClient.ConMotivo("No se pudo revocar", motivo);
     }
 
     private async Task CopiarClave()

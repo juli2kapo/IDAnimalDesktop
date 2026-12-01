@@ -17,19 +17,21 @@ public class PublicAnimalService
         _http.BaseAddress = new Uri(ApiUrl.BaseUrl);
     }
 
-    public async Task<PublicAnimalDto?> GetByGlobalIdAsync(string globalId)
+    /// NoEncontrado = el backend dijo 404 (el código no es de ningún animal).
+    /// Animal null con NoEncontrado false = no se pudo cargar (backend caído,
+    /// red, 500): la página lo dice así, en vez de "no encontrado".
+    public async Task<(PublicAnimalDto? Animal, bool NoEncontrado)> GetByGlobalIdAsync(string globalId)
     {
         try
         {
-            var resp = await _http.GetAsync($"/api/v1/publico/animal/{globalId}");
-            if (!resp.IsSuccessStatusCode) return null;
-            return await resp.Content.ReadFromJsonAsync<PublicAnimalDto>(ApiJson.Options);
+            var resp = await _http.GetAsync($"/api/v1/publico/animal/{Uri.EscapeDataString(globalId)}");
+            if (resp.StatusCode == System.Net.HttpStatusCode.NotFound) return (null, true);
+            if (!resp.IsSuccessStatusCode) return (null, false);
+            return (await resp.Content.ReadFromJsonAsync<PublicAnimalDto>(ApiJson.Options), false);
         }
         catch (Exception)
         {
-            // Un animal inexistente y un backend caído se ven igual desde acá:
-            // la página muestra "no encontrado" en ambos casos.
-            return null;
+            return (null, false);
         }
     }
 }

@@ -17,10 +17,17 @@
                         Subí una foto del morro del animal. Tiene que verse el hocico
                         completo, centrado y enfocado.
                     </p>
-                    <InputFile OnChange="Subir" accept="image/*" class="form-control" />
+                    @* @key: al reintentar se recrea el input, así elegir la misma
+                       foto otra vez vuelve a disparar OnChange. *@
+                    <InputFile @key="intentoInput" OnChange="Subir" accept="image/*" class="form-control"
+                               disabled="@subiendo" />
                     @if (subiendo)
                     {
                         <p class="mt-3 mb-0">Analizando la foto…</p>
+                    }
+                    @if (!string.IsNullOrEmpty(error))
+                    {
+                        <div class="alert alert-warning mt-3 mb-0">@error</div>
                     }
                 }
                 else
@@ -50,6 +57,12 @@
             </div>
 
             <div class="modal-footer">
+                @if (resultado is null && !string.IsNullOrEmpty(error) && !subiendo)
+                {
+                    <button class="btn btn-outline-primary" @onclick="Reintentar">
+                        Probar de nuevo
+                    </button>
+                }
                 @if (resultado is not null && PermiteReintento(resultado.Outcome))
                 {
                     <button class="btn btn-outline-primary" @onclick="Reintentar">
@@ -69,21 +82,59 @@
 
     private VerificacionResultDto? resultado;
     private bool subiendo;
+    private string? error;
+    private int intentoInput;
+
+    // 12 MB: una foto de celular entra de sobra.
+    private const long MaxFoto = 12 * 1024 * 1024;
 
     private async Task Subir(InputFileChangeEventArgs e)
     {
-        subiendo = true;
+        if (subiendo) return;
+        error = null;
+        resultado = null;
         var f = e.File;
-        // 12 MB: una foto de celular entra de sobra.
-        using var s = f.OpenReadStream(maxAllowedSize: 12 * 1024 * 1024);
-        using var ms = new MemoryStream();
-        await s.CopyToAsync(ms);
-        ms.Position = 0;
-        resultado = await Portal.VerificarAsync(GlobalId, ms, f.Name);
-        subiendo = false;
+        if (f.Size > MaxFoto)
+        {
+            error = "La foto es muy grande (máximo 12 MB).";
+            return;
+        }
+
+        subiendo = true;
+        try
+        {
+            using var s = f.OpenReadStream(maxAllowedSize: MaxFoto);
+            using var ms = new MemoryStream();
+            await s.CopyToAsync(ms);
+            ms.Position = 0;
+            var (r, motivo) = await Portal.VerificarAsync(GlobalId, ms, f.Name);
+            resultado = r;
+            if (r is null)
+                error = string.IsNullOrWhiteSpace(motivo)
+                    ? "No se pudo verificar. Probá de nuevo."
+                    : $"No se pudo verificar: {motivo.TrimEnd('.')}. Probá de nuevo.";
+        }
+        catch (IOException)
+        {
+            error = "La foto es muy grande (máximo 12 MB).";
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[VerificarDialog] Subir: {ex.Message}");
+            error = "No se pudo verificar: no se pudo conectar. Probá de nuevo.";
+        }
+        finally
+        {
+            subiendo = false;
+        }
     }
 
-    private void Reintentar() => resultado = null;
+    private void Reintentar()
+    {
+        resultado = null;
+        error = null;
+        intentoInput++;
+    }
 
     private async Task Cerrar() => await OnCerrar.InvokeAsync();
 

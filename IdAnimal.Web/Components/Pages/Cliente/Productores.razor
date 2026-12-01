@@ -25,15 +25,23 @@
             </div>
         </div>
     }
-    else if (productores is null || productores.Count == 0)
+    else if (productores is null)
     {
         <div class="empty-state">
+            <i class="bi bi-exclamation-triangle empty-state-icon"></i>
+            <h3>No se pudo cargar. Probá de nuevo.</h3>
+            <button class="btn btn-primary" @onclick="Cargar">
+                <i class="bi bi-arrow-clockwise"></i> Reintentar
+            </button>
+        </div>
+    }
+    else if (productores.Count == 0)
+    {
+        @* No hay flujo de invitación de productores: los vincula IdAnimal. *@
+        <div class="empty-state">
             <i class="bi bi-people empty-state-icon"></i>
-            <h3>Todavía no hay clientes</h3>
-            <p>
-                Cuando un productor acepte tu invitación, sus animales van a
-                aparecer acá.
-            </p>
+            <h3>Todavía no hay productores vinculados</h3>
+            <p>Pedile a IdAnimal que vincule uno.</p>
         </div>
     }
     else
@@ -84,10 +92,25 @@
     private List<ProductorDto>? productores;
     private bool cargando = true;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync() => await Cargar();
+
+    private async Task Cargar()
     {
-        productores = await Portal.GetProductoresAsync();
-        cargando = false;
+        cargando = true;
+        try
+        {
+            // null = el pedido falló (no es lo mismo que "no hay productores").
+            productores = await Portal.GetProductoresAsync();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Productores] Cargar: {ex.Message}");
+            productores = null;
+        }
+        finally
+        {
+            cargando = false;
+        }
     }
 
     private void VerAnimales(int productorId)

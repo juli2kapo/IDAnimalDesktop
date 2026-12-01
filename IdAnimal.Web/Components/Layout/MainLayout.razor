@@ -3,6 +3,7 @@
 @using IdAnimal.Web.Services
 @inject AuthStateProvider AuthStateProvider
 @inject NavigationManager NavManager
+@implements IDisposable
 
 <div class="page">
     @* Sin <Authorizing>, AuthorizeView cae al texto por defecto de Blazor
@@ -55,12 +56,39 @@
         </div>
 
         <article class="content px-4">
-            @Body
+            @* Si una página tira una excepción al renderizar o en un evento, sin
+               esto se cae todo el circuito (pantalla muerta hasta recargar). Con
+               el ErrorBoundary se muestra un aviso y el resto sigue andando. *@
+            <ErrorBoundary @ref="errorBoundary">
+                <ChildContent>
+                    @Body
+                </ChildContent>
+                <ErrorContent>
+                    <div class="alert alert-danger m-4" role="alert">
+                        <h4 class="alert-heading">Algo salió mal en esta pantalla</h4>
+                        <p class="mb-3">Probá de nuevo. Si sigue pasando, recargá la página.</p>
+                        <button class="btn btn-primary" @onclick="Recuperar">Reintentar</button>
+                    </div>
+                </ErrorContent>
+            </ErrorBoundary>
         </article>
     </main>
 </div>
 
 @code {
+    private ErrorBoundary? errorBoundary;
+
+    protected override void OnInitialized()
+        => NavManager.LocationChanged += AlNavegar;
+
+    // Al ir a otra página el aviso de error no debe quedar pegado.
+    private void AlNavegar(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e)
+        => errorBoundary?.Recover();
+
+    private void Recuperar() => errorBoundary?.Recover();
+
+    public void Dispose() => NavManager.LocationChanged -= AlNavegar;
+
     private async Task Logout()
     {
         await AuthStateProvider.LogoutAsync();

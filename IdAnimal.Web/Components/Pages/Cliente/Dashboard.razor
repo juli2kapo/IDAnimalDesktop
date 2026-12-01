@@ -28,6 +28,21 @@
     }
     else
     {
+        @if (datos is null)
+        {
+            @* Sin esto, un fallo se veía como un rodeo de 0 animales. *@
+            <div class="ca-card">
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <i class="bi bi-exclamation-triangle"></i>
+                    <span>No se pudo cargar. Probá de nuevo.</span>
+                    <button class="btn btn-primary btn-sm" @onclick="Cargar">
+                        <i class="bi bi-arrow-clockwise"></i> Reintentar
+                    </button>
+                </div>
+            </div>
+        }
+        else
+        {
         <div class="stat-grid">
             <div class="stat-card">
                 <span class="ca-icon ca-icon-green"><i class="bi bi-clipboard2-pulse-fill"></i></span>
@@ -83,6 +98,7 @@
                 </div>
             </div>
         </div>
+        }
 
         <div class="ca-card search-card">
             <div class="ca-card-header">
@@ -111,11 +127,29 @@
     private bool cargando = true;
     private string busqueda = string.Empty;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync() => await Cargar();
+
+    private async Task Cargar()
     {
-        me = await Portal.GetMeAsync();
-        datos = await Portal.GetDashboardAsync();
-        cargando = false;
+        cargando = true;
+        try
+        {
+            var meTask = Portal.GetMeAsync();
+            var datosTask = Portal.GetDashboardAsync();
+            // El nombre del cliente es solo el título: si falla, queda "Portal".
+            try { me = await meTask; }
+            catch (Exception ex) { Console.WriteLine($"[Dashboard] me: {ex.Message}"); }
+            datos = await datosTask;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Dashboard] Cargar: {ex.Message}");
+            datos = null;
+        }
+        finally
+        {
+            cargando = false;
+        }
     }
 
     private void Buscar()

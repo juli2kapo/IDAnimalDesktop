@@ -19,7 +19,7 @@
                    placeholder="email@empresa.com" @bind="email" />
             <div class="form-check">
                 <input class="form-check-input" type="checkbox" id="adm" @bind="esAdmin" />
-                <label class="form-check-label" for="adm">Puede invitar a otros</label>
+                <label class="form-check-label" for="adm">Administrador (usuarios, claves de API y campos)</label>
             </div>
             <button class="btn btn-primary" @onclick="Invitar" disabled="@enviando">
                 @(enviando ? "Creando…" : "Crear invitación")
@@ -54,7 +54,14 @@
     {
         <p>Cargando…</p>
     }
-    else if (invitaciones is null || invitaciones.Count == 0)
+    else if (invitaciones is null)
+    {
+        <div class="alert alert-warning">
+            No se pudo cargar. Probá de nuevo.
+            <button class="btn btn-sm btn-outline-primary ms-2" @onclick="Cargar">Reintentar</button>
+        </div>
+    }
+    else if (invitaciones.Count == 0)
     {
         <div class="alert alert-secondary">No hay invitaciones pendientes.</div>
     }
@@ -101,8 +108,9 @@
     private async Task Cargar()
     {
         cargando = true;
-        invitaciones = await Portal.GetInvitacionesAsync();
-        cargando = false;
+        try { invitaciones = await Portal.GetInvitacionesAsync(); }
+        catch (Exception ex) { Console.WriteLine($"[Usuarios] Cargar: {ex.Message}"); invitaciones = null; }
+        finally { cargando = false; }
     }
 
     private async Task Invitar()
@@ -119,8 +127,9 @@
 
     private async Task Revocar(int id)
     {
-        if (await Portal.RevocarInvitacionAsync(id)) await Cargar();
-        else error = "No se pudo revocar.";
+        var (ok, motivo) = await Portal.RevocarInvitacionAsync(id);
+        if (ok) await Cargar();
+        else error = ApiClient.ConMotivo("No se pudo revocar", motivo);
     }
 
     private async Task CopiarUrl()

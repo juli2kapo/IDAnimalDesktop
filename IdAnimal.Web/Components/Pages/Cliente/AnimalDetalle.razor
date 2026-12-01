@@ -16,6 +16,16 @@
             </div>
         </div>
     }
+    else if (animal is null && !noEncontrado)
+    {
+        <div class="empty-state">
+            <i class="bi bi-exclamation-triangle empty-state-icon"></i>
+            <h3>No se pudo cargar. Probá de nuevo.</h3>
+            <button class="btn btn-primary" @onclick="Cargar">
+                <i class="bi bi-arrow-clockwise"></i> Reintentar
+            </button>
+        </div>
+    }
     else if (animal is null)
     {
         <div class="empty-state">
@@ -253,6 +263,8 @@
 
     private AnimalClienteDto? animal;
     private bool cargando = true;
+    /// El servidor dijo 404. Si es false y animal es null, la carga falló.
+    private bool noEncontrado;
     private bool mostrarVerificar;
     private string? imagenAmpliada;
 
@@ -314,16 +326,42 @@
     private async Task Cargar()
     {
         cargando = true;
-        animal = await Portal.GetAnimalAsync(GlobalId);
-        cargando = false;
+        try
+        {
+            var (data, status) = await Portal.GetAnimalConEstadoAsync(GlobalId);
+            animal = data;
+            noEncontrado = data is null && status == 404;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[AnimalDetalle] Cargar: {ex.Message}");
+            animal = null;
+            noEncontrado = false;
+        }
+        finally
+        {
+            cargando = false;
+        }
         StateHasChanged();
     }
 
     private async Task CargarColumnas()
     {
         cargandoColumnas = true;
-        columnas = await Portal.GetColumnasAsync();
-        cargandoColumnas = false;
+        try
+        {
+            columnas = await Portal.GetColumnasAsync();
+        }
+        catch (Exception ex)
+        {
+            // Sin campos propios la ficha se ve igual (la sección no aparece).
+            Console.WriteLine($"[AnimalDetalle] CargarColumnas: {ex.Message}");
+            columnas = null;
+        }
+        finally
+        {
+            cargandoColumnas = false;
+        }
         StateHasChanged();
     }
 
@@ -358,22 +396,52 @@
     private string ValorEditado(int columnId)
     {
         if (valoresEditados.TryGetValue(columnId, out var editado)) return editado;
-        var nombre = columnas?.FirstOrDefault(c => c.Id == columnId)?.ColumnName;
-        var inicial = nombre is not null && animal?.DatosCliente is not null &&
-                      animal.DatosCliente.TryGetValue(nombre, out var v) ? v : string.Empty;
+        var inicial = ValorInicial(columnId);
         valoresEditados[columnId] = inicial;
         return inicial;
+    }
+
+    /// Lo que el animal tiene cargado hoy en ese campo (por nombre), o vacío.
+    private string ValorInicial(int columnId)
+    {
+        var nombre = columnas?.FirstOrDefault(c => c.Id == columnId)?.ColumnName;
+        return nombre is not null && animal?.DatosCliente is not null &&
+               animal.DatosCliente.TryGetValue(nombre, out var v) ? v ?? string.Empty : string.Empty;
     }
 
     private async Task GuardarDatos()
     {
         errorDatos = "";
+        // Solo lo que la persona cambió: mandar todos los campos pintados
+        // pisaba lo que otro usuario anotó mientras tanto.
+        var cambios = valoresEditados
+            .Where(kv => kv.Value != ValorInicial(kv.Key))
+            .ToDictionary(kv => kv.Key, kv => kv.Value);
+        if (cambios.Count == 0)
+        {
+            errorDatos = "No hay cambios para guardar.";
+            return;
+        }
+
         guardandoDatos = true;
-        var ok = await Portal.AnotarAnimalAsync(GlobalId, valoresEditados);
-        guardandoDatos = false;
+        bool ok;
+        string? motivo;
+        try
+        {
+            (ok, motivo) = await Portal.AnotarAnimalAsync(GlobalId, cambios);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[AnimalDetalle] GuardarDatos: {ex.Message}");
+            (ok, motivo) = (false, "no se pudo conectar");
+        }
+        finally
+        {
+            guardandoDatos = false;
+        }
         if (!ok)
         {
-            errorDatos = "No se pudieron guardar los datos.";
+            errorDatos = ApiClient.ConMotivo("Error al guardar", motivo);
             return;
         }
         valoresEditados.Clear();

@@ -42,12 +42,19 @@ public class ClientPortalService
         => await _apiClient.GetAsync<AnimalClienteDto>(
             $"/api/v1/clientes/animales/{globalId}");
 
+    /// Como GetAnimalAsync, con el código HTTP: 404 = no existe o no está
+    /// vinculado a la cuenta; otro fallo = no se pudo cargar.
+    public Task<(AnimalClienteDto? Data, int Status)> GetAnimalConEstadoAsync(string globalId)
+        => _apiClient.GetConEstadoAsync<AnimalClienteDto>(
+            $"/api/v1/clientes/animales/{globalId}");
+
     /// Sube una foto del morro y devuelve uno de seis resultados.
     ///
     /// Va por PostContentAsync porque es multipart: ApiJson.Options no aplica
     /// a form data, así que el nombre del campo ("file") va a mano, igual que
     /// en CattleService.UploadImageAsync.
-    public async Task<VerificacionResultDto?> VerificarAsync(
+    /// Error trae el motivo del backend cuando el pedido falla (o null).
+    public async Task<(VerificacionResultDto? Resultado, string? Error)> VerificarAsync(
         string globalId, Stream foto, string fileName)
     {
         var content = new MultipartFormDataContent();
@@ -58,8 +65,8 @@ public class ClientPortalService
 
         var r = await _apiClient.PostContentAsync(
             $"/api/v1/clientes/animales/{globalId}/verificar", content);
-        if (!r.IsSuccessStatusCode) return null;
-        return await r.Content.ReadFromJsonAsync<VerificacionResultDto>(ApiJson.Options);
+        if (!r.IsSuccessStatusCode) return (null, await ApiClient.LeerErrorAsync(r));
+        return (await r.Content.ReadFromJsonAsync<VerificacionResultDto>(ApiJson.Options), null);
     }
 
     /// Consulta pública de una invitación. Sin JWT a propósito: el invitado
@@ -104,40 +111,40 @@ public class ClientPortalService
         return await r.Content.ReadFromJsonAsync<InvitacionCreadaDto>(ApiJson.Options);
     }
 
-    public async Task<bool> RevocarInvitacionAsync(int id)
-    {
-        var r = await _apiClient.DeleteAsync($"/api/v1/clientes/invitaciones/{id}");
-        return r.IsSuccessStatusCode;
-    }
+    public async Task<(bool Ok, string? Error)> RevocarInvitacionAsync(int id)
+        => await ApiClient.ResultadoAsync(
+            await _apiClient.DeleteAsync($"/api/v1/clientes/invitaciones/{id}"));
 
     // ── Campos custom (columnas) ─────────────────────────────────────────
 
     public async Task<List<ColumnaClienteDto>?> GetColumnasAsync()
         => await _apiClient.GetAsync<List<ColumnaClienteDto>>("/api/v1/clientes/columnas");
 
-    public async Task<bool> CrearColumnaAsync(string nombre)
-        => (await _apiClient.PostAsync("/api/v1/clientes/columnas",
-                new { column_name = nombre })).IsSuccessStatusCode;
+    public async Task<(bool Ok, string? Error)> CrearColumnaAsync(string nombre)
+        => await ApiClient.ResultadoAsync(await _apiClient.PostAsync("/api/v1/clientes/columnas",
+                new { column_name = nombre }));
 
-    public async Task<bool> BorrarColumnaAsync(int id)
-        => (await _apiClient.DeleteAsync($"/api/v1/clientes/columnas/{id}")).IsSuccessStatusCode;
+    public async Task<(bool Ok, string? Error)> BorrarColumnaAsync(int id)
+        => await ApiClient.ResultadoAsync(
+            await _apiClient.DeleteAsync($"/api/v1/clientes/columnas/{id}"));
 
     /// Guarda los valores de los campos propios sobre un animal. `valores` va
     /// keyeado por ID de columna (no por nombre): el llamador tiene que cruzar
     /// contra GetColumnasAsync para armar ese diccionario.
-    public async Task<bool> AnotarAnimalAsync(string globalId, Dictionary<int, string> valores)
-        => (await _apiClient.PutAsync($"/api/v1/clientes/animales/{globalId}/datos",
-                new { valores })).IsSuccessStatusCode;
+    public async Task<(bool Ok, string? Error)> AnotarAnimalAsync(string globalId, Dictionary<int, string> valores)
+        => await ApiClient.ResultadoAsync(await _apiClient.PutAsync(
+                $"/api/v1/clientes/animales/{globalId}/datos", new { valores }));
 
     // ── Usuarios y roles ──────────────────────────────────────────────────
 
     public async Task<List<UsuarioClienteDto>?> GetUsuariosAsync()
         => await _apiClient.GetAsync<List<UsuarioClienteDto>>("/api/v1/clientes/usuarios");
 
-    public async Task<bool> SetRolesAsync(int userId, bool admin, bool verify, bool annotate)
-        => (await _apiClient.PutAsync($"/api/v1/clientes/usuarios/{userId}/roles",
+    public async Task<(bool Ok, string? Error)> SetRolesAsync(int userId, bool admin, bool verify, bool annotate)
+        => await ApiClient.ResultadoAsync(await _apiClient.PutAsync(
+                $"/api/v1/clientes/usuarios/{userId}/roles",
                 new { is_client_admin = admin, can_verify = verify,
-                      can_annotate = annotate })).IsSuccessStatusCode;
+                      can_annotate = annotate }));
 
     // ── Claves de API ─────────────────────────────────────────────────────
 
@@ -169,6 +176,7 @@ public class ClientPortalService
         return (null, "No se pudo crear la clave.");
     }
 
-    public async Task<bool> RevocarApiKeyAsync(int id)
-        => (await _apiClient.DeleteAsync($"/api/v1/clientes/api-keys/{id}")).IsSuccessStatusCode;
+    public async Task<(bool Ok, string? Error)> RevocarApiKeyAsync(int id)
+        => await ApiClient.ResultadoAsync(
+            await _apiClient.DeleteAsync($"/api/v1/clientes/api-keys/{id}"));
 }

@@ -54,7 +54,17 @@
             </div>
         </div>
     }
-    else if (datos is null || datos.Items.Count == 0)
+    else if (datos is null)
+    {
+        <div class="empty-state">
+            <i class="bi bi-exclamation-triangle empty-state-icon"></i>
+            <h3>No se pudo cargar. Probá de nuevo.</h3>
+            <button class="btn btn-primary" @onclick="Cargar">
+                <i class="bi bi-arrow-clockwise"></i> Reintentar
+            </button>
+        </div>
+    }
+    else if (datos.Items.Count == 0)
     {
         <div class="empty-state">
             <i class="bi bi-search empty-state-icon"></i>
@@ -164,10 +174,24 @@
     private async Task Cargar()
     {
         cargando = true;
-        datos = await Portal.BuscarAnimalesAsync(
-            q: string.IsNullOrWhiteSpace(q) ? null : q,
-            productorId: productorId, page: pagina);
-        cargando = false;
+        try
+        {
+            // null = el pedido falló (no es lo mismo que "sin resultados").
+            datos = await Portal.BuscarAnimalesAsync(
+                q: string.IsNullOrWhiteSpace(q) ? null : q,
+                productorId: productorId, page: pagina);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[Animales] Cargar: {ex.Message}");
+            datos = null;
+        }
+        finally
+        {
+            cargando = false;
+        }
+        // Cargar también corre suelto (Enter en el buscador): repintar acá.
+        StateHasChanged();
     }
 
     private void Abrir(string globalId) => Nav.NavigateTo($"/animales/{globalId}");
