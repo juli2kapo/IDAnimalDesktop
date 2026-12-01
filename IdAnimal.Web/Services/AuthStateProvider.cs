@@ -11,6 +11,9 @@ public class AuthStateProvider : AuthenticationStateProvider
     private readonly ProtectedLocalStorage _localStorage;
     private readonly HttpClient _httpClient;
     private AuthenticationState? _cachedState; // 1. Memory Cache
+    // El token en memoria: leerlo de ProtectedLocalStorage es una llamada al
+    // navegador (una ida y vuelta, ~175 ms) y se hacía en CADA llamada a la API.
+    private string? _cachedToken;
 
     private const string TokenKey = "authToken";
 
@@ -106,6 +109,7 @@ public class AuthStateProvider : AuthenticationStateProvider
                     // deslogueada en vez de mostrar nav/nombre con las llamadas
                     // a la API fallando en silencio.
                     await _localStorage.DeleteAsync(TokenKey);
+                    _cachedToken = null;
                     _httpClient.DefaultRequestHeaders.Authorization = null;
                     _cachedState = new AuthenticationState(new ClaimsPrincipal(new ClaimsIdentity()));
                     return _cachedState;
@@ -117,6 +121,7 @@ public class AuthStateProvider : AuthenticationStateProvider
                 // Set the auth header for future requests
                 _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
+                _cachedToken = token;
                 _cachedState = new AuthenticationState(user);
                 return _cachedState;
             }
@@ -131,10 +136,13 @@ public class AuthStateProvider : AuthenticationStateProvider
 
     public async Task<string?> GetTokenAsync()
     {
+        if (_cachedToken != null) return _cachedToken;
         try
         {
             var result = await _localStorage.GetAsync<string>(TokenKey);
-            return result.Success ? result.Value : null;
+            _cachedToken = result.Success && !string.IsNullOrEmpty(result.Value)
+                ? result.Value : null;
+            return _cachedToken;
         }
         catch
         {
@@ -158,6 +166,7 @@ public class AuthStateProvider : AuthenticationStateProvider
         var identity = new ClaimsIdentity(loginClaims, "jwt");
         var user = new ClaimsPrincipal(identity);
         _cachedState = new AuthenticationState(user);
+        _cachedToken = token;
 
         // 5. Notify the UI instantly (doesn't wait for disk write)
         NotifyAuthenticationStateChanged(Task.FromResult(_cachedState));
@@ -170,6 +179,7 @@ public class AuthStateProvider : AuthenticationStateProvider
     public async Task LogoutAsync()
     {
         _cachedState = null;
+        _cachedToken = null;
         _httpClient.DefaultRequestHeaders.Authorization = null;
         await _localStorage.DeleteAsync(TokenKey);
 
