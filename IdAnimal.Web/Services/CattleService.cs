@@ -42,6 +42,8 @@ public class CattleService
     {
         // Backend Python exige dict (no null) para custom_data.
         dto.CustomData ??= new Dictionary<string, string>();
+        // Nombre opcional: vacío o solo espacios se guarda como "sin nombre".
+        dto.Name = string.IsNullOrWhiteSpace(dto.Name) ? null : dto.Name.Trim();
         var cuerpo = JsonSerializer.SerializeToNode(dto, ApiJson.Options)!.AsObject();
         foreach (var campo in CamposSoloLectura) cuerpo.Remove(campo);
         return cuerpo;

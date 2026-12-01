@@ -270,26 +270,30 @@
                         </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
+                                <label class="form-label">Nombre</label>
+                                <InputText class="form-control" placeholder="Opcional"
+                                           @bind-Value="currentCattle.Name" />
+                            </div>
+                            <div class="col-md-6 mb-3">
                                 <label class="form-label">Peso (kg)</label>
                                 <InputNumber class="form-control" step="0.01" lang="en" @bind-Value="currentCattle.Weight" />
-
                             </div>
+                        </div>
+                        <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Origen</label>
                                 <InputText class="form-control" @bind-Value="currentCattle.Origin" />
                             </div>
-                        </div>
-                        <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">GDM</label>
                                 <InputNumber class="form-control" step="0.01" lang="en" @bind-Value="currentCattle.GDM" />
                             </div>
+                        </div>
+                        <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Edad</label>
                                 <InputNumber class="form-control" step="1" lang="en" @bind-Value="currentCattle.Age" />
                             </div>
-                        </div>
-                        <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Nacimiento</label>
                                 <InputDate class="form-control" @bind-Value="currentCattle.BirthDate" />

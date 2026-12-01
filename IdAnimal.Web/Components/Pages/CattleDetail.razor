@@ -210,6 +210,10 @@
                 </div>
                 <div class="ca-attrs-grid">
                     <div class="ca-attr">
+                        <div class="ca-attr-label">Nombre</div>
+                        <div class="ca-attr-value">@DatosCampo.Texto(cattle.Name)</div>
+                    </div>
+                    <div class="ca-attr">
                         <div class="ca-attr-label">Nacimiento</div>
                         <div class="ca-attr-value">@(cattle.BirthDate?.ToString("dd/MM/yyyy") ?? "—")</div>
                     </div>
@@ -379,8 +383,19 @@
                                 }
                             </div>
                             <div class="col-md-6 mb-3">
+                                <label class="form-label">Nombre</label>
+                                <InputText class="form-control" placeholder="Opcional"
+                                           @bind-Value="cattle.Name" />
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
                                 <label class="form-label">Peso (kg)</label>
                                 <InputNumber class="form-control" step="0.01" lang="en" @bind-Value="cattle.Weight" />
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Edad</label>
+                                <InputNumber class="form-control" step="1" lang="en" @bind-Value="cattle.Age" />
                             </div>
                         </div>
                         <div class="row">
@@ -394,10 +409,6 @@
                             </div>
                         </div>
                         <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="form-label">Edad</label>
-                                <InputNumber class="form-control" step="1" lang="en" @bind-Value="cattle.Age" />
-                            </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Nacimiento</label>
                                 <InputDate class="form-control" @bind-Value="cattle.BirthDate" />
