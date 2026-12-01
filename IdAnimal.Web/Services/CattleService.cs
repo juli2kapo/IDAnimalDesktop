@@ -30,11 +30,26 @@ public class CattleService
         return await _apiClient.GetAsync<CattleDetailDto>($"/api/v1/ganado/{id}");
     }
 
-    public async Task<bool> CreateAsync(CattleDto dto)
+    /// Contadores que calcula el servidor. No se mandan nunca: el backend los
+    /// tipa como int y un null explícito (PhotoCount es int?) daba 422 en todo
+    /// alta y edición desde la web.
+    private static readonly string[] CamposSoloLectura =
+    {
+        "image_count", "photo_count", "video_count",
+    };
+
+    private static JsonObject CuerpoParaGuardar(CattleDto dto)
     {
         // Backend Python exige dict (no null) para custom_data.
         dto.CustomData ??= new Dictionary<string, string>();
-        var response = await _apiClient.PostAsync("/api/v1/ganado", dto);
+        var cuerpo = JsonSerializer.SerializeToNode(dto, ApiJson.Options)!.AsObject();
+        foreach (var campo in CamposSoloLectura) cuerpo.Remove(campo);
+        return cuerpo;
+    }
+
+    public async Task<bool> CreateAsync(CattleDto dto)
+    {
+        var response = await _apiClient.PostAsync("/api/v1/ganado", CuerpoParaGuardar(dto));
         return response.IsSuccessStatusCode;
     }
 
@@ -57,10 +72,9 @@ public class CattleService
     /// que van siempre.
     public async Task<bool> UpdateAsync(int id, CattleDto dto, CattleDto cargado)
     {
-        dto.CustomData ??= new Dictionary<string, string>();
         // TODO: el GET devuelve peso_efectivo (el último pesaje) cuando la
         // columna weight es null; al mandarlo acá queda fijado en la columna.
-        var cuerpo = JsonSerializer.SerializeToNode(dto, ApiJson.Options)!.AsObject();
+        var cuerpo = CuerpoParaGuardar(dto);
         var antes = JsonSerializer.SerializeToNode(cargado, ApiJson.Options)!.AsObject();
         foreach (var campo in CamposSoloSiCambian)
         {
