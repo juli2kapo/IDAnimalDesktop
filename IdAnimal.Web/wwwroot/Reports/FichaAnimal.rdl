@@ -22,7 +22,7 @@
                 <TextRuns>
                   <TextRun>
                     <Value>FICHA DEL ANIMAL</Value>
-                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>11pt</FontSize><FontWeight>Bold</FontWeight><Color>#2874A6</Color></Style>
+                    <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>11pt</FontSize><FontWeight>Bold</FontWeight><Color>#2874A6</Color></Style>
                   </TextRun>
                 </TextRuns>
               </Paragraph>
@@ -40,7 +40,7 @@
                 <TextRuns>
                   <TextRun>
                     <Value>=First(Fields!Caravana.Value, "EncabezadoDataSet")</Value>
-                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>24pt</FontSize><FontWeight>Bold</FontWeight><Color>#222222</Color></Style>
+                    <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>24pt</FontSize><FontWeight>Bold</FontWeight><Color>#222222</Color></Style>
                   </TextRun>
                 </TextRuns>
               </Paragraph>
@@ -58,7 +58,7 @@
                 <TextRuns>
                   <TextRun>
                     <Value>=First(Fields!Subtitulo.Value, "EncabezadoDataSet")</Value>
-                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>12pt</FontSize><Color>#555555</Color></Style>
+                    <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>12pt</FontSize><Color>#555555</Color></Style>
                   </TextRun>
                 </TextRuns>
               </Paragraph>
@@ -95,7 +95,7 @@
                 <TextRuns>
                   <TextRun>
                     <Value>Ficha pública del animal</Value>
-                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>#222222</Color></Style>
+                    <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>#222222</Color></Style>
                   </TextRun>
                 </TextRuns>
               </Paragraph>
@@ -103,7 +103,7 @@
                 <TextRuns>
                   <TextRun>
                     <Value>Escaneá el código o entrá a este enlace. No hace falta iniciar sesión.</Value>
-                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>8.5pt</FontSize><Color>#555555</Color></Style>
+                    <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>8.5pt</FontSize><Color>#555555</Color></Style>
                   </TextRun>
                 </TextRuns>
               </Paragraph>
@@ -111,7 +111,7 @@
                 <TextRuns>
                   <TextRun>
                     <Value>=First(Fields!Enlace.Value, "EncabezadoDataSet")</Value>
-                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>8.5pt</FontSize><Color>#2874A6</Color></Style>
+                    <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>8.5pt</FontSize><Color>#2874A6</Color></Style>
                   </TextRun>
                 </TextRuns>
               </Paragraph>
@@ -145,7 +145,7 @@
                 <TextRuns>
                   <TextRun>
                     <Value>Sin foto de morro</Value>
-                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><Color>#999999</Color></Style>
+                    <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>10pt</FontSize><Color>#999999</Color></Style>
                   </TextRun>
                 </TextRuns>
                 <Style><TextAlign>Center</TextAlign></Style>
@@ -186,7 +186,7 @@
                               <TextRuns>
                                 <TextRun>
                                   <Value>=Fields!Seccion.Value</Value>
-                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>10pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style>
+                                  <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>10pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style>
                                 </TextRun>
                               </TextRuns>
                             </Paragraph>
@@ -217,7 +217,7 @@
                               <TextRuns>
                                 <TextRun>
                                   <Value>=Fields!Etiqueta.Value</Value>
-                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#666666</Color></Style>
+                                  <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><Color>#666666</Color></Style>
                                 </TextRun>
                               </TextRuns>
                             </Paragraph>
@@ -242,7 +242,7 @@
                               <TextRuns>
                                 <TextRun>
                                   <Value>=Fields!Valor.Value</Value>
-                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#222222</Color></Style>
+                                  <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><Color>#222222</Color></Style>
                                 </TextRun>
                               </TextRuns>
                             </Paragraph>
@@ -309,7 +309,7 @@
                 <TextRuns>
                   <TextRun>
                     <Value>=First(Fields!Generado.Value, "EncabezadoDataSet")</Value>
-                    <Style><FontFamily>Segoe UI</FontFamily><FontSize>8pt</FontSize><Color>#888888</Color></Style>
+                    <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>8pt</FontSize><Color>#888888</Color></Style>
                   </TextRun>
                 </TextRuns>
                 <Style><TextAlign>Right</TextAlign></Style>
@@ -328,7 +328,7 @@
         <TopMargin>0.5in</TopMargin>
         <BottomMargin>0.5in</BottomMargin>
         <Style>
-          <FontFamily>Segoe UI</FontFamily>
+          <FontFamily>DejaVu Sans</FontFamily>
           <Border><Style>None</Style></Border>
         </Style>
       </Page>
