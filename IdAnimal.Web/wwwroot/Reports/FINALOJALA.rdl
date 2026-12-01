@@ -20,7 +20,7 @@
             <Height>0.50000in</Height>
             <Width>8.3125in</Width>
             <Style>
-              <FontFamily>Segoe UI</FontFamily>
+              <FontFamily>DejaVu Sans</FontFamily>
               <PaddingTop>10pt</PaddingTop>
               <PaddingBottom>10pt</PaddingBottom>
             </Style>
@@ -31,7 +31,7 @@
                   <TextRun>
                     <Value>REPORTE DE GANADO</Value>
                     <Style>
-                      <FontFamily>Segoe UI</FontFamily>
+                      <FontFamily>DejaVu Sans</FontFamily>
                       <FontSize>20pt</FontSize>
                       <FontWeight>Light</FontWeight>
                       <Color>#2874A6</Color>
@@ -84,7 +84,7 @@
                           <TextRun>
                             <Value>=IIF(IsNothing(Avg(Fields!Weight.Value, "CattleDataSet")), "-", Avg(Fields!Weight.Value, "CattleDataSet"))</Value>
                             <Style>
-                              <FontFamily>Segoe UI</FontFamily>
+                              <FontFamily>DejaVu Sans</FontFamily>
                               <FontSize>16pt</FontSize>
                               <FontWeight>Bold</FontWeight>
                               <Format>N2</Format>
@@ -112,7 +112,7 @@
                           <TextRun>
                             <Value>Peso Promedio (kg)</Value>
                             <Style>
-                              <FontFamily>Segoe UI</FontFamily>
+                              <FontFamily>DejaVu Sans</FontFamily>
                               <FontSize>9pt</FontSize>
                               <FontWeight>Normal</FontWeight>
                               <Color>#666666</Color>
@@ -157,7 +157,7 @@
                           <TextRun>
                             <Value>=CountRows("CattleDataSet")</Value>
                             <Style>
-                              <FontFamily>Segoe UI</FontFamily>
+                              <FontFamily>DejaVu Sans</FontFamily>
                               <FontSize>16pt</FontSize>
                               <FontWeight>Bold</FontWeight>
                               <Color>#2874A6</Color>
@@ -184,7 +184,7 @@
                           <TextRun>
                             <Value>Total de Animales</Value>
                             <Style>
-                              <FontFamily>Segoe UI</FontFamily>
+                              <FontFamily>DejaVu Sans</FontFamily>
                               <FontSize>9pt</FontSize>
                               <FontWeight>Normal</FontWeight>
                               <Color>#666666</Color>
@@ -232,12 +232,12 @@
                 <TablixRow>
                   <Height>0.29997in</Height>
                   <TablixCells>
-                    <TablixCell><CellContents><Textbox Name="CaravanHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><PaddingLeft>5pt</PaddingLeft><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Caravana</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
-                    <TablixCell><CellContents><Textbox Name="WeightHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><PaddingRight>5pt</PaddingRight><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Peso (kg)</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
-                    <TablixCell><CellContents><Textbox Name="OriginHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Origen</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
-                    <TablixCell><CellContents><Textbox Name="AgeHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Edad</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
-                    <TablixCell><CellContents><Textbox Name="GenderHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Género</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
-                    <TablixCell><CellContents><Textbox Name="GDMHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><PaddingRight>5pt</PaddingRight><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>GDM</Value><Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="CaravanHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><PaddingLeft>5pt</PaddingLeft><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Caravana</Value><Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="WeightHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><PaddingRight>5pt</PaddingRight><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Peso (kg)</Value><Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="OriginHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Origen</Value><Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="AgeHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Edad</Value><Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="GenderHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>Género</Value><Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
+                    <TablixCell><CellContents><Textbox Name="GDMHeader"><Style><BackgroundColor>#2874A6</BackgroundColor><PaddingRight>5pt</PaddingRight><VerticalAlign>Middle</VerticalAlign></Style><Paragraphs><Paragraph><TextRuns><TextRun><Value>GDM</Value><Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><FontWeight>Bold</FontWeight><Color>White</Color></Style></TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs></Textbox></CellContents></TablixCell>
                   </TablixCells>
                 </TablixRow>
                 <TablixRow>
@@ -257,7 +257,7 @@
                               <TextRuns>
                                 <TextRun>
                                   <Value>=Fields!Caravan.Value</Value>
-                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
+                                  <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
                                 </TextRun>
                               </TextRuns>
                               <Style><TextAlign>Left</TextAlign></Style>
@@ -280,7 +280,7 @@
                               <TextRuns>
                                 <TextRun>
                                   <Value>=IIF(IsNothing(Fields!Weight.Value) OR Fields!Weight.Value = "NA" OR Fields!Weight.Value = "", "-", Fields!Weight.Value)</Value>
-                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
+                                  <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
                                 </TextRun>
                               </TextRuns>
                               <Style><TextAlign>Right</TextAlign></Style>
@@ -302,7 +302,7 @@
                               <TextRuns>
                                 <TextRun>
                                   <Value>=IIF(IsNothing(Fields!Origin.Value) OR Fields!Origin.Value = "NA" OR Fields!Origin.Value = "", "—", Fields!Origin.Value)</Value>
-                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
+                                  <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
                                 </TextRun>
                               </TextRuns>
                               <Style><TextAlign>Center</TextAlign></Style>
@@ -324,7 +324,7 @@
                               <TextRuns>
                                 <TextRun>
                                   <Value>=IIF(IsNothing(Fields!Age.Value) OR Fields!Age.Value = "NA" OR Fields!Age.Value = "N/A" OR Fields!Age.Value = "", "-", Fields!Age.Value)</Value>
-                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
+                                  <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
                                 </TextRun>
                               </TextRuns>
                               <Style><TextAlign>Center</TextAlign></Style>
@@ -346,7 +346,7 @@
                               <TextRuns>
                                 <TextRun>
                                   <Value>=IIF(IsNothing(Fields!Gender.Value) OR Fields!Gender.Value = "NA" OR Fields!Gender.Value = "", "—", Fields!Gender.Value)</Value>
-                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
+                                  <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
                                 </TextRun>
                               </TextRuns>
                               <Style><TextAlign>Center</TextAlign></Style>
@@ -369,7 +369,7 @@
                               <TextRuns>
                                 <TextRun>
                                   <Value>=IIF(IsNothing(Fields!GDM.Value) OR Fields!GDM.Value = "NA" OR Fields!GDM.Value = "", "-", Fields!GDM.Value)</Value>
-                                  <Style><FontFamily>Segoe UI</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
+                                  <Style><FontFamily>DejaVu Sans</FontFamily><FontSize>9pt</FontSize><Color>#333333</Color></Style>
                                 </TextRun>
                               </TextRuns>
                               <Style><TextAlign>Right</TextAlign></Style>
@@ -405,7 +405,7 @@
         <TopMargin>0.50000in</TopMargin>
         <BottomMargin>0.50000in</BottomMargin>
         <Style>
-          <FontFamily>Segoe UI</FontFamily>
+          <FontFamily>DejaVu Sans</FontFamily>
           <Border><Style>None</Style></Border>
         </Style>
       </Page>

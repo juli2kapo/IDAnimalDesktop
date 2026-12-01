@@ -62,12 +62,51 @@ namespace IdAnimal.Web.Services
                 Name = "CattleDataSet", // Matches RDL <DataSet Name="CattleDataSet">
                 Value = dataTable
             });
+            ConFuentesPdf(reportWriter);
 
             // 4. Generate PDF
             using var memoryStream = new MemoryStream();
             reportWriter.Save(memoryStream, WriterFormat.PDF);
             
             return memoryStream.ToArray();
+        }
+
+        // ── Fuentes de los PDF ────────────────────────────────────────────────
+
+        // Los .rdl usan "DejaVu Sans". El writer de Bold Reports no encuentra
+        // fuentes TrueType del sistema en Linux: sin esto cae a Times-Roman
+        // (fuente base del PDF, codificación WinAnsi), que se ve con serifa y
+        // deja en blanco el "—". Por eso los .ttf viajan con la app (Fonts/) y
+        // se le pasan al writer, que los embebe. La clave es la familia del
+        // .rdl; la negrita va como "<familia> Bold".
+        private static readonly (string Clave, string Archivo)[] FuentesPdf =
+        {
+            ("DejaVu Sans", "DejaVuSans.ttf"),
+            ("DejaVu Sans Bold", "DejaVuSans-Bold.ttf"),
+        };
+
+        private static readonly Lazy<List<(string Clave, byte[] Bytes)>> BytesFuentesPdf = new(() =>
+        {
+            var dir = Path.Combine(AppContext.BaseDirectory, "Fonts");
+            var fuentes = new List<(string, byte[])>();
+            foreach (var (clave, archivo) in FuentesPdf)
+            {
+                var ruta = Path.Combine(dir, archivo);
+                try { fuentes.Add((clave, File.ReadAllBytes(ruta))); }
+                catch (Exception ex) { Console.WriteLine($"[Reporte] No se pudo leer la fuente {ruta}: {ex.Message}"); }
+            }
+            return fuentes;
+        });
+
+        private static void ConFuentesPdf(ReportWriter writer)
+        {
+            var fuentes = BytesFuentesPdf.Value;
+            if (fuentes.Count == 0) return; // sin fuentes, el PDF sale igual con la del sistema
+            writer.PDFOptions ??= new PDFOptions();
+            writer.PDFOptions.Fonts = new Dictionary<string, Stream>();
+            // Un stream nuevo por reporte: el writer lo consume.
+            foreach (var (clave, bytes) in fuentes)
+                writer.PDFOptions.Fonts[clave] = new MemoryStream(bytes, writable: false);
         }
 
         // ── Ficha de UN animal (botón "Descargar reporte PDF" del animal) ─────
@@ -163,6 +202,7 @@ namespace IdAnimal.Web.Services
             reportWriter.DataSources.Clear();
             reportWriter.DataSources.Add(new BoldReports.Web.ReportDataSource { Name = "FichaDataSet", Value = datos });
             reportWriter.DataSources.Add(new BoldReports.Web.ReportDataSource { Name = "EncabezadoDataSet", Value = encabezado });
+            ConFuentesPdf(reportWriter);
 
             using var memoryStream = new MemoryStream();
             reportWriter.Save(memoryStream, WriterFormat.PDF);
