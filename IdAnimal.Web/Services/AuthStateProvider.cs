@@ -186,13 +186,9 @@ public class AuthStateProvider : AuthenticationStateProvider
     //     return keyValuePairs.Select(kvp => new Claim(kvp.Key, kvp.Value.ToString()));
     // }
 
-    private byte[] ParseBase64WithoutPadding(string base64)
-    {
-        switch (base64.Length % 4)
-        {
-            case 2: base64 += "=="; break;
-            case 3: base64 += "="; break;
-        }
-        return Convert.FromBase64String(base64);
-    }
+    /// El payload de un JWT va en base64url: usa '-' y '_' en vez de '+' y
+    /// '/', y sin relleno. Convert.FromBase64String sola tiraba con cualquier
+    /// token cuyo payload tuviera esos caracteres (p.ej. un nombre con tilde).
+    private static byte[] ParseBase64WithoutPadding(string base64url)
+        => Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlDecode(base64url);
 }
