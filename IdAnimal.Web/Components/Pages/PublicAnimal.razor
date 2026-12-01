@@ -69,7 +69,10 @@
                     <span class="pub-rp">@animal.Caravan</span>
                     @if (!string.IsNullOrWhiteSpace(animal.EstablishmentName))
                     {
-                        <span class="pub-dot">·</span>
+                        @* Espacios de verdad alrededor del punto (no solo margen): Blazor saca el
+                           blanco entre etiquetas y al copiar o leer el texto quedaba
+                           "E2E-B-1· Demo". *@
+                        <span class="pub-dot">@(" · ")</span>
                         <span>@animal.EstablishmentName</span>
                     }
                 </div>
@@ -272,7 +275,7 @@
         color: var(--primary-green);
     }
 
-    .pub-dot { margin: 0 6px; color: var(--text-hint); }
+    .pub-dot { margin: 0 2px; color: var(--text-hint); white-space: pre; }
 
     /* --- grilla de datos --- */
     /* Las líneas entre celdas las dibuja la sombra de cada celda (que cubre el
