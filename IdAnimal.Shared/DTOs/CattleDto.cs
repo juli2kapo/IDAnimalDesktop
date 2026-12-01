@@ -30,4 +30,17 @@ public class CattleDto
     public int? WeightProgressPct { get; set; }
     /// <summary>CSV de identificadores de certificación, ej. "organic,brc,welfare,senasa".</summary>
     public string? Certifications { get; set; }
+
+    // Datos de campo (los carga la app; la web también los edita). En el PUT
+    // un null explícito borra: al editar hay que copiar los valores actuales.
+    /// <summary>Ternero, Ternera, Novillito, Novillo, Vaquillona, Vaca o Toro.</summary>
+    public string? Category { get; set; }
+    /// <summary>Raza, texto libre.</summary>
+    public string? Breed { get; set; }
+    /// <summary>Dientes: 0, 2, 4, 6 u 8 (8 = boca llena).</summary>
+    public int? Dentition { get; set; }
+    /// <summary>Condición corporal de 1 (muy flaco) a 5 (muy gordo).</summary>
+    public int? BodyCondition { get; set; }
+    /// <summary>Preñada, Vacía o En servicio (solo hembras).</summary>
+    public string? ReproductiveStatus { get; set; }
 }

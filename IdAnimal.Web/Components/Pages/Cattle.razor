@@ -250,28 +250,23 @@
                         </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Género</label>
-                                <select class="form-select" @bind="currentCattle.Gender">
-                                    <option value="">Seleccione...</option>
-                                    <option value="Macho">Macho</option>
-                                    <option value="Hembra">Hembra</option>
-                                </select>
-                            </div>
-                            <div class="col-md-6 mb-3">
                                 <label class="form-label">GDM</label>
                                 <InputNumber class="form-control" step="0.01" lang="en" @bind-Value="currentCattle.GDM" />
                             </div>
-                        </div>
-                        <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Edad</label>
                                 <InputNumber class="form-control" step="1" lang="en" @bind-Value="currentCattle.Age" />
                             </div>
+                        </div>
+                        <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Nacimiento</label>
                                 <InputDate class="form-control" @bind-Value="currentCattle.BirthDate" />
                             </div>
                         </div>
+
+                        <hr class="form-divider" />
+                        <DatosCampoCampos Animal="currentCattle" />
 
                         <hr class="form-divider" />
                         <h6 class="form-section-title">Historia sanitaria</h6>
@@ -932,7 +927,8 @@
             Caravan = cattle.Caravan,
             Weight = cattle.Weight,
             Origin = cattle.Origin,
-            Gender = cattle.Gender,
+            // Legado "M"/"H" -> "Macho"/"Hembra" (si no se reconoce, queda como está).
+            Gender = DatosCampo.NormalizarSexo(cattle.Gender) ?? cattle.Gender,
             GDM = cattle.GDM,
             Name = cattle.Name,
             CustomData = cattle.CustomData,
@@ -944,7 +940,13 @@
             FeedFeedlotPct = cattle.FeedFeedlotPct,
             FeedOrganicPct = cattle.FeedOrganicPct,
             WeightProgressPct = cattle.WeightProgressPct,
-            Certifications = cattle.Certifications
+            Certifications = cattle.Certifications,
+            // Datos de campo: misma regla (un null en el PUT los borra).
+            Category = cattle.Category,
+            Breed = cattle.Breed,
+            Dentition = cattle.Dentition,
+            BodyCondition = cattle.BodyCondition,
+            ReproductiveStatus = cattle.ReproductiveStatus
         };
         isEditMode = true;
         showModal = true;

@@ -208,9 +208,32 @@
                         <div class="ca-attr-value">@(cattle.BirthDate?.ToString("dd/MM/yyyy") ?? "—")</div>
                     </div>
                     <div class="ca-attr">
-                        <div class="ca-attr-label">Género</div>
-                        <div class="ca-attr-value">@(cattle.Gender ?? "—")</div>
+                        <div class="ca-attr-label">Sexo</div>
+                        <div class="ca-attr-value">@DatosCampo.Sexo(cattle.Gender)</div>
                     </div>
+                    <div class="ca-attr">
+                        <div class="ca-attr-label">Categoría</div>
+                        <div class="ca-attr-value">@DatosCampo.Texto(cattle.Category)</div>
+                    </div>
+                    <div class="ca-attr">
+                        <div class="ca-attr-label">Raza</div>
+                        <div class="ca-attr-value">@DatosCampo.Texto(cattle.Breed)</div>
+                    </div>
+                    <div class="ca-attr">
+                        <div class="ca-attr-label">Dientes</div>
+                        <div class="ca-attr-value">@DatosCampo.Denticion(cattle.Dentition)</div>
+                    </div>
+                    <div class="ca-attr">
+                        <div class="ca-attr-label">Condición corporal</div>
+                        <div class="ca-attr-value">@DatosCampo.CondicionCorporal(cattle.BodyCondition)</div>
+                    </div>
+                    @if (DatosCampo.EsHembra(cattle.Gender))
+                    {
+                        <div class="ca-attr">
+                            <div class="ca-attr-label">Estado reproductivo</div>
+                            <div class="ca-attr-value">@DatosCampo.Texto(cattle.ReproductiveStatus)</div>
+                        </div>
+                    }
                     <div class="ca-attr">
                         <div class="ca-attr-label">RENSPA</div>
                         <div class="ca-attr-value">@(establishmentRenspa ?? "—")</div>
@@ -348,30 +371,23 @@
                                 <InputText class="form-control" @bind-Value="cattle.Origin" />
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="form-label">Género</label>
-                                <select class="form-select" @bind="cattle.Gender">
-                                    <option value="">Seleccione...</option>
-                                    <option value="Macho">Macho</option>
-                                    <option value="Hembra">Hembra</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
                                 <label class="form-label">GDM</label>
                                 <InputNumber class="form-control" step="0.01" lang="en" @bind-Value="cattle.GDM" />
                             </div>
+                        </div>
+                        <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Edad</label>
                                 <InputNumber class="form-control" step="1" lang="en" @bind-Value="cattle.Age" />
                             </div>
-                        </div>
-                        <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Nacimiento</label>
                                 <InputDate class="form-control" @bind-Value="cattle.BirthDate" />
                             </div>
                         </div>
+
+                        <hr class="form-divider" />
+                        <DatosCampoCampos Animal="cattle" />
 
                         <hr class="form-divider" />
                         <h6 class="form-section-title">Historia sanitaria</h6>
@@ -1304,7 +1320,8 @@
                     Weight = detailDto.Weight,
                     Origin = detailDto.Origin,
                     Age = detailDto.Age,
-                    Gender = detailDto.Gender,
+                    // Legado "M"/"H" -> "Macho"/"Hembra" (si no se reconoce, queda como está).
+                    Gender = DatosCampo.NormalizarSexo(detailDto.Gender) ?? detailDto.Gender,
                     GDM = detailDto.GDM,
                     EstablishmentId = detailDto.EstablishmentId,
                     EstablishmentName = detailDto.EstablishmentName,
@@ -1321,6 +1338,13 @@
                     FeedOrganicPct = detailDto.FeedOrganicPct,
                     WeightProgressPct = detailDto.WeightProgressPct,
                     Certifications = detailDto.Certifications,
+                    // Datos de campo. El modal de edición manda este mismo objeto
+                    // en el PUT: si no se copian, guardar los borra.
+                    Category = detailDto.Category,
+                    Breed = detailDto.Breed,
+                    Dentition = detailDto.Dentition,
+                    BodyCondition = detailDto.BodyCondition,
+                    ReproductiveStatus = detailDto.ReproductiveStatus,
                 };
 
                 // QR de la ficha pública. Si fallara la codificación no queremos

@@ -1,0 +1,84 @@
+@using IdAnimal.Shared.DTOs
+@using IdAnimal.Web.Services
+
+@* Campos de los datos de campo del animal (sexo, categoría, raza, dientes,
+   condición corporal, estado reproductivo) para los modales de alta/edición.
+   Va dentro de un EditForm. Las listas son las de la app (DatosCampo). *@
+
+<h6 class="form-section-title">Datos de campo</h6>
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Sexo</label>
+        <select class="form-select" @bind:get="Animal.Gender" @bind:set="v => Animal.Gender = Nulo(v)">
+            <option value="">Sin cargar</option>
+            @foreach (var s in DatosCampo.Sexos)
+            {
+                <option value="@s">@s</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Categoría</label>
+        <select class="form-select" @bind:get="Animal.Category" @bind:set="v => Animal.Category = Nulo(v)">
+            <option value="">Sin cargar</option>
+            @foreach (var c in DatosCampo.Categorias)
+            {
+                <option value="@c">@c</option>
+            }
+        </select>
+    </div>
+</div>
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Raza</label>
+        <input class="form-control" placeholder="Ej: Angus, Hereford, Braford..."
+               @bind:get="Animal.Breed" @bind:set="v => Animal.Breed = Nulo(v)" />
+    </div>
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Dientes</label>
+        <select class="form-select" @bind="Animal.Dentition">
+            <option value="">Sin cargar</option>
+            @foreach (var d in DatosCampo.Denticiones)
+            {
+                <option value="@d">@DatosCampo.EtiquetaDenticion(d)</option>
+            }
+        </select>
+        <div class="form-text">@DatosCampo.AyudaDenticion</div>
+    </div>
+</div>
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label class="form-label">Condición corporal</label>
+        <select class="form-select" @bind="Animal.BodyCondition">
+            <option value="">Sin cargar</option>
+            @foreach (var c in DatosCampo.CondicionesCorporales)
+            {
+                <option value="@c">@c</option>
+            }
+        </select>
+        <div class="form-text">@DatosCampo.AyudaCondicionCorporal</div>
+    </div>
+    @if (DatosCampo.EsHembra(Animal.Gender))
+    {
+        <div class="col-md-6 mb-3">
+            <label class="form-label">Estado reproductivo</label>
+            <select class="form-select" @bind:get="Animal.ReproductiveStatus" @bind:set="v => Animal.ReproductiveStatus = Nulo(v)">
+                <option value="">Sin cargar</option>
+                @foreach (var e in DatosCampo.EstadosReproductivos)
+                {
+                    <option value="@e">@e</option>
+                }
+            </select>
+        </div>
+    }
+</div>
+
+@code {
+    /// El animal que se está editando. Los selects escriben directo en él.
+    [Parameter, EditorRequired]
+    public CattleDto Animal { get; set; } = default!;
+
+    // "Sin cargar" (o una raza borrada) llega como "": se manda null. El
+    // backend rechaza "" en las listas cerradas (422).
+    private static string? Nulo(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+}

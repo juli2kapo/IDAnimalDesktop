@@ -9,6 +9,9 @@ public class AnimalClienteDto
     public string? Name { get; set; }
     public double? Weight { get; set; }
     public string? Gender { get; set; }
+    /// Categoría y raza que cargó el productor en el campo (`category`, `breed`).
+    public string? Category { get; set; }
+    public string? Breed { get; set; }
     public int? Age { get; set; }
     public int UserId { get; set; }
     public int EstablishmentId { get; set; }

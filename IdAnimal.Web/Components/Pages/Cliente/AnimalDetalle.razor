@@ -81,8 +81,14 @@
                     <dt>ID de registro</dt>
                     <dd class="mono small">@animal.GlobalId</dd>
 
+                    <dt>Categoría</dt>
+                    <dd>@DatosCampo.Texto(animal.Category)</dd>
+
                     <dt>Sexo</dt>
-                    <dd>@(string.IsNullOrWhiteSpace(animal.Gender) ? "—" : animal.Gender)</dd>
+                    <dd>@DatosCampo.Sexo(animal.Gender)</dd>
+
+                    <dt>Raza</dt>
+                    <dd>@DatosCampo.Texto(animal.Breed)</dd>
 
                     <dt>Edad</dt>
                     <dd>@(animal.Age?.ToString() ?? "—")</dd>
