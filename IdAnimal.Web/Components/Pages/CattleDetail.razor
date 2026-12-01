@@ -28,7 +28,8 @@
                 }
                 Descargar reporte PDF
             </button>
-            <button class="btn btn-primary" @onclick="ShowEditModal">
+            <button class="btn btn-primary" @onclick="ShowEditModal"
+                    disabled="@(isLoading || cattle == null || cattleCargado == null || loadFailed)">
                 <i class="bi bi-pencil"></i> Editar
             </button>
             @* Borrar animales es solo del dueño del establecimiento (el backend
@@ -111,8 +112,13 @@
     }
     else if (cattle == null)
     {
-        <div class="alert alert-danger">
-            No se encontró el animal solicitado.
+        @* Sin datos de prueba: un animal inventado con el Id real se podía
+           editar y guardar encima del animal de verdad. *@
+        <div class="alert alert-danger d-flex justify-content-between align-items-center">
+            <span>No se pudo cargar el animal. Probá de nuevo.</span>
+            <button class="btn btn-outline-danger btn-sm" @onclick="LoadCattle">
+                <i class="bi bi-arrow-clockwise"></i> Reintentar
+            </button>
         </div>
     }
     else
@@ -351,7 +357,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">Editar Animal</h5>
-                    <button type="button" class="btn-close" @onclick="HideEditModal"></button>
+                    <button type="button" class="btn-close" @onclick="CancelEditModal"></button>
                 </div>
                 <EditForm Model="@cattle" OnValidSubmit="@UpdateCattle">
                     <div class="modal-body">
@@ -441,7 +447,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" @onclick="HideEditModal">Cancelar</button>
+                        <button type="button" class="btn btn-secondary" @onclick="CancelEditModal">Cancelar</button>
                         <button type="submit" class="btn btn-primary" disabled="@isSaving">
                             @if (isSaving)
                             {
@@ -1253,6 +1259,9 @@
     private bool esDueno;
     private bool isLoading = true;
     private bool loadFailed = false;
+    /// El animal tal como vino del servidor (copia aparte de `cattle`, que el
+    /// modal edita): al guardar se manda solo lo que cambió respecto de esto.
+    private CattleDto? cattleCargado;
     private string imageType = "snout";
     private bool isSaving = false;
     private bool showEditModal = false;
@@ -1299,7 +1308,12 @@
     private async Task LoadCattle()
     {
         isLoading = true;
+        loadFailed = false;
         Console.WriteLine($"[CattleDetail] LoadCattle started for ID: {Id}");
+        // Lo de una carga anterior no vale si esta falla (no se edita encima de
+        // datos viejos).
+        cattle = null;
+        cattleCargado = null;
 
         try
         {
@@ -1346,6 +1360,7 @@
                     BodyCondition = detailDto.BodyCondition,
                     ReproductiveStatus = detailDto.ReproductiveStatus,
                 };
+                cattleCargado = CattleService.Copiar(cattle);
 
                 // QR de la ficha pública. Si fallara la codificación no queremos
                 // tumbar toda la ficha: la tarjeta simplemente no se muestra.
@@ -1411,9 +1426,8 @@
         {
             Console.WriteLine($"[CattleDetail] Exception in LoadCattle: {ex.GetType().Name} - {ex.Message}");
             Console.WriteLine($"[CattleDetail] Stack trace: {ex.StackTrace}");
-            errorMessage = "Error al cargar los datos. Mostrando datos de ejemplo.";
-            cattle = GetMockCattle(Id);
-            Console.WriteLine($"[CattleDetail] Loaded mock data for cattle ID: {Id}");
+            cattle = null;
+            cattleCargado = null;
         }
         finally
         {
@@ -1466,34 +1480,6 @@
         }
     }
 
-    private CattleDto GetMockCattle(int id)
-    {
-        var random = new Random(id);
-        var establishments = new[] { "Estancia La Pampa", "Campo El Ombú", "Hacienda Los Teros" };
-        var genders = new[] { "Macho", "Hembra" };
-        var origins = new[] { "Angus", "Hereford", "Brahman", "Charolais" };
-
-        return new CattleDto
-        {
-            Id = id,
-            Caravan = $"A{id:D4}",
-            EstablishmentName = establishments[random.Next(establishments.Length)],
-            Weight = random.Next(250, 650),
-            Origin = origins[random.Next(origins.Length)],
-            Gender = genders[random.Next(genders.Length)],
-            GDM = Math.Round((decimal)(random.NextDouble() * 1.5 + 0.5), 2),
-            Age = random.Next(1, 8),
-            ImageCount = random.Next(0, 5),
-            VideoCount = random.Next(0, 2),
-            CustomData = new Dictionary<string, string>
-            {
-                { "Raza", origins[random.Next(origins.Length)] },
-                { "Color", random.Next(2) == 0 ? "Negro" : "Colorado" },
-                { "Vacunado", random.Next(2) == 0 ? "Sí" : "No" }
-            }
-        };
-    }
-
     private void GoBack()
     {
         Console.WriteLine("[CattleDetail] GoBack button clicked");
@@ -1514,12 +1500,21 @@
 
     private void ShowEditModal()
     {
+        if (cattle == null || cattleCargado == null) return;
         showEditModal = true;
     }
 
     private void HideEditModal()
     {
         showEditModal = false;
+    }
+
+    /// Cancelar descarta lo tocado en el modal (edita `cattle` directo): si no,
+    /// quedaba en pantalla y se mandaba en el próximo guardado.
+    private void CancelEditModal()
+    {
+        if (cattleCargado != null) cattle = CattleService.Copiar(cattleCargado);
+        HideEditModal();
     }
 
     private void ShowDeleteConfirm()
@@ -1550,7 +1545,8 @@
 
     private async Task UpdateCattle()
     {
-        if (cattle == null) return;
+        // Sin el estado cargado no se sabe qué cambió: no se guarda.
+        if (cattle == null || cattleCargado == null) return;
 
         isSaving = true;
         errorMessage = null;
@@ -1558,7 +1554,7 @@
 
         try
         {
-            var success = await CattleService.UpdateAsync(cattle.Id, cattle);
+            var success = await CattleService.UpdateAsync(cattle.Id, cattle, cattleCargado);
             if (success)
             {
                 successMessage = "Animal actualizado correctamente";

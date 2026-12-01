@@ -2,6 +2,8 @@ using IdAnimal.Shared.DTOs;
 using Microsoft.AspNetCore.Components.Forms;
 using System.Net.Http.Headers;
 using System.Net.Http;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace IdAnimal.Web.Services;
 
@@ -36,12 +38,43 @@ public class CattleService
         return response.IsSuccessStatusCode;
     }
 
-    public async Task<bool> UpdateAsync(int id, CattleDto dto)
+    /// Campos que el PUT /ganado/{id} aplica con exclude_unset: una clave
+    /// ausente no se toca, un null explícito borra. Son los nombres JSON
+    /// (snake_case de ApiJson.Options) de la ficha extendida y los datos de
+    /// campo (ver CAMPOS_EXTENDIDOS y CAMPOS_DATOS_CAMPO en el backend).
+    private static readonly string[] CamposSoloSiCambian =
+    {
+        "birth_date", "sanitary_history", "feed_pasture_pct", "feed_feedlot_pct",
+        "feed_organic_pct", "weight_progress_pct", "certifications",
+        "category", "breed", "dentition", "body_condition", "reproductive_status",
+    };
+
+    /// Guarda la edición de un animal. `cargado` es el animal tal como vino del
+    /// servidor al abrir la pantalla: de la ficha extendida y los datos de
+    /// campo solo se mandan los que el usuario cambió respecto de él, así no
+    /// se pisa lo que la app sincronizó mientras tanto. Caravana, nombre, peso,
+    /// origen, edad, sexo y GDM el backend los pisa siempre (vengan o no), así
+    /// que van siempre.
+    public async Task<bool> UpdateAsync(int id, CattleDto dto, CattleDto cargado)
     {
         dto.CustomData ??= new Dictionary<string, string>();
-        var response = await _apiClient.PutAsync($"/api/v1/ganado/{id}", dto);
+        // TODO: el GET devuelve peso_efectivo (el último pesaje) cuando la
+        // columna weight es null; al mandarlo acá queda fijado en la columna.
+        var cuerpo = JsonSerializer.SerializeToNode(dto, ApiJson.Options)!.AsObject();
+        var antes = JsonSerializer.SerializeToNode(cargado, ApiJson.Options)!.AsObject();
+        foreach (var campo in CamposSoloSiCambian)
+        {
+            if (JsonNode.DeepEquals(cuerpo[campo], antes[campo]))
+                cuerpo.Remove(campo);
+        }
+        var response = await _apiClient.PutAsync($"/api/v1/ganado/{id}", cuerpo);
         return response.IsSuccessStatusCode;
     }
+
+    /// Copia profunda (para guardar el estado cargado antes de editar).
+    public static CattleDto Copiar(CattleDto dto)
+        => JsonSerializer.Deserialize<CattleDto>(
+            JsonSerializer.Serialize(dto, ApiJson.Options), ApiJson.Options)!;
 
     public async Task<bool> DeleteAsync(int id)
     {

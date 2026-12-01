@@ -87,6 +87,19 @@
             </div>
         </div>
     }
+    else if (loadFailed)
+    {
+        @* Sin datos de prueba: filas inventadas con Ids 1..120 se podían editar
+           y guardar encima de animales reales. *@
+        <div class="empty-state">
+            <i class="bi bi-exclamation-triangle" style="font-size: 48px; color: var(--accent-orange);"></i>
+            <h3>No se pudieron cargar los animales</h3>
+            <p>Probá de nuevo.</p>
+            <button class="btn btn-primary" @onclick="LoadData">
+                <i class="bi bi-arrow-clockwise"></i> Reintentar
+            </button>
+        </div>
+    }
     else if (filteredCattleList == null || !filteredCattleList.Any())
     {
         <div class="empty-state">
@@ -160,7 +173,7 @@
                             {
                                 <div class="info-row">
                                     <i class="bi bi-gender-ambiguous"></i>
-                                    <span>@cattle.Gender</span>
+                                    <span>@DatosCampo.Sexo(cattle.Gender)</span>
                                 </div>
                             }
                             @if (cattle.Weight.HasValue)
@@ -674,6 +687,10 @@
     private CattleDto currentCattle = new();
     private CattleDto? cattleToDelete;
     private bool isLoading = true;
+    private bool loadFailed;
+    /// La fila del listado tal como vino del servidor, del animal que se está
+    /// editando: al guardar se manda solo lo que cambió respecto de ella.
+    private CattleDto? editCargado;
     private bool isSaving = false;
     private bool showModal = false;
     private bool showDeleteConfirm = false;
@@ -718,6 +735,7 @@
     private async Task LoadData()
     {
         isLoading = true;
+        loadFailed = false;
         try
         {
             var cattleTask = CattleService.GetAllAsync();
@@ -727,61 +745,22 @@
 
             cattleList = await cattleTask;
             establishments = await establishmentsTask;
+            // GetAllAsync devuelve null si el servidor respondió con error.
+            loadFailed = cattleList == null;
 
             ApplyFiltersAndPagination();
         }
         catch (Exception ex)
         {
-            errorMessage = "Error al cargar los datos. Mostrando datos de ejemplo.";
-            establishments = GetMockEstablishments();
-            cattleList = GetMockCattle();
+            Console.WriteLine($"[Cattle] Error al cargar: {ex}");
+            loadFailed = true;
+            cattleList = null;
             ApplyFiltersAndPagination();
         }
         finally
         {
             isLoading = false;
         }
-    }
-
-    private List<EstablishmentDto> GetMockEstablishments()
-    {
-        return new List<EstablishmentDto>
-        {
-            new EstablishmentDto { Id = 1, Name = "Estancia La Pampa", Province = "Buenos Aires" },
-            new EstablishmentDto { Id = 2, Name = "Campo El Ombú", Province = "Santa Fe" },
-            new EstablishmentDto { Id = 3, Name = "Hacienda Los Teros", Province = "Córdoba" },
-            new EstablishmentDto { Id = 4, Name = "Establecimiento San Jorge", Province = "Entre Ríos" },
-            new EstablishmentDto { Id = 5, Name = "Rancho Grande", Province = "La Pampa" }
-        };
-    }
-
-    private List<CattleDto> GetMockCattle()
-    {
-        var random = new Random();
-        var establishments = new[] { "Estancia La Pampa", "Campo El Ombú", "Hacienda Los Teros", "Establecimiento San Jorge", "Rancho Grande" };
-        var genders = new[] { "Macho", "Hembra" };
-        var origins = new[] { "Angus", "Hereford", "Brahman", "Charolais", "Brangus", "Limousin", "Criollo" };
-        var cattle = new List<CattleDto>();
-
-        for (int i = 1; i <= 120; i++)
-        {
-            var establishmentId = random.Next(1, 6);
-            cattle.Add(new CattleDto
-            {
-                Id = i,
-                Caravan = $"A{i:D4}",
-                EstablishmentId = establishmentId,
-                EstablishmentName = establishments[establishmentId - 1],
-                Weight = random.Next(250, 650),
-                Origin = origins[random.Next(origins.Length)],
-                Gender = genders[random.Next(genders.Length)],
-                GDM = Math.Round((decimal)(random.NextDouble() * 1.5 + 0.5), 2),
-                ImageCount = random.Next(0, 5),
-                VideoCount = random.Next(0, 2)
-            });
-        }
-
-        return cattle;
     }
 
     private void OnEstablishmentFilterChange(ChangeEventArgs e)
@@ -834,7 +813,8 @@
 
         if (!string.IsNullOrWhiteSpace(filterGender))
         {
-            query = query.Where(c => c.Gender != null && c.Gender.Equals(filterGender, StringComparison.OrdinalIgnoreCase));
+            // Legado "M"/"H" cuenta como "Macho"/"Hembra".
+            query = query.Where(c => DatosCampo.Sexo(c.Gender).Equals(filterGender, StringComparison.OrdinalIgnoreCase));
         }
 
         if (!string.IsNullOrWhiteSpace(searchCaravan))
@@ -912,6 +892,7 @@
     private void ShowAddModal()
     {
         currentCattle = new CattleDto();
+        editCargado = null;
         isEditMode = false;
         showModal = true;
     }
@@ -948,6 +929,7 @@
             BodyCondition = cattle.BodyCondition,
             ReproductiveStatus = cattle.ReproductiveStatus
         };
+        editCargado = CattleService.Copiar(cattle);
         isEditMode = true;
         showModal = true;
     }
@@ -956,6 +938,7 @@
     {
         showModal = false;
         currentCattle = new();
+        editCargado = null;
     }
 
     private async Task SaveCattle()
@@ -969,7 +952,9 @@
             bool success;
             if (isEditMode)
             {
-                success = await CattleService.UpdateAsync(currentCattle.Id, currentCattle);
+                // Sin la fila cargada no se sabe qué cambió: no se guarda.
+                if (editCargado == null) return;
+                success = await CattleService.UpdateAsync(currentCattle.Id, currentCattle, editCargado);
                 successMessage = success ? "Animal actualizado correctamente" : null;
             }
             else
@@ -982,6 +967,7 @@
             {
                 HideModal();
                 cattleList = await CattleService.GetAllAsync();
+                loadFailed = cattleList == null;
                 ApplyFiltersAndPagination();
             }
             else
@@ -1022,6 +1008,7 @@
                 successMessage = "Animal eliminado correctamente";
                 showDeleteConfirm = false;
                 cattleList = await CattleService.GetAllAsync();
+                loadFailed = cattleList == null;
                 ApplyFiltersAndPagination();
             }
             else

@@ -9,7 +9,7 @@
 <div class="row">
     <div class="col-md-6 mb-3">
         <label class="form-label">Sexo</label>
-        <select class="form-select" @bind:get="Animal.Gender" @bind:set="v => Animal.Gender = Nulo(v)">
+        <select class="form-select" @bind:get="Animal.Gender" @bind:set="SetSexo">
             <option value="">Sin cargar</option>
             @foreach (var s in DatosCampo.Sexos)
             {
@@ -80,5 +80,14 @@
 
     // "Sin cargar" (o una raza borrada) llega como "": se manda null. El
     // backend rechaza "" en las listas cerradas (422).
+    /// El estado reproductivo es solo de hembras: si el sexo deja de ser
+    /// hembra se borra (el campo se oculta y si no quedaba guardado oculto).
+    private void SetSexo(string? v)
+    {
+        Animal.Gender = Nulo(v);
+        if (!DatosCampo.EsHembra(Animal.Gender))
+            Animal.ReproductiveStatus = null;
+    }
+
     private static string? Nulo(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 }

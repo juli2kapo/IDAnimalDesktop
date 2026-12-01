@@ -291,6 +291,16 @@
                                 </div>
                             </div>
                         }
+                        else if (cattleLoadFailed)
+                        {
+                            <div class="empty-state-small">
+                                <i class="bi bi-exclamation-triangle empty-state-icon"></i>
+                                <p>No se pudo cargar el ganado. Probá de nuevo.</p>
+                                <button class="btn btn-outline-primary btn-sm" @onclick="LoadCattle">
+                                    <i class="bi bi-arrow-clockwise"></i> Reintentar
+                                </button>
+                            </div>
+                        }
                         else if (cattleList.Count == 0)
                         {
                             <div class="empty-state-small">
@@ -310,7 +320,7 @@
                                         <div class="cattle-card-body">
                                             <div class="cattle-info-item">
                                                 <i class="bi bi-gender-ambiguous"></i>
-                                                <span>@(cattle.Gender ?? "—")</span>
+                                                <span>@DatosCampo.Sexo(cattle.Gender)</span>
                                             </div>
                                             <div class="cattle-info-item">
                                                 <i class="bi bi-speedometer"></i>
@@ -773,6 +783,7 @@
     private List<CattleDto> cattleList = new();
     private bool isLoading = true;
     private bool loadingCattle = false;
+    private bool cattleLoadFailed = false;
     private bool isSaving = false;
     private bool showEditModal = false;
     private EstablishmentDto? editModel;
@@ -1002,52 +1013,29 @@
     private async Task LoadCattle()
     {
         loadingCattle = true;
+        cattleLoadFailed = false;
         Console.WriteLine($"[EstablishmentDetail] LoadCattle started for establishment ID: {Id}");
 
         try
         {
-            var allCattle = await CattleService.GetAllAsync();
+            // null = el servidor respondió con error.
+            var allCattle = await CattleService.GetAllAsync()
+                ?? throw new InvalidOperationException("GET /ganado falló");
             cattleList = allCattle.Where(c => c.EstablishmentId == Id).ToList();
             Console.WriteLine($"[EstablishmentDetail] Loaded {cattleList.Count} cattle for establishment {Id}");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[EstablishmentDetail] Exception in LoadCattle: {ex.GetType().Name} - {ex.Message}");
-            cattleList = GetMockCattle();
-            Console.WriteLine($"[EstablishmentDetail] Loaded {cattleList.Count} mock cattle");
+            // Sin datos de prueba: tenían Ids inventados que abrían fichas reales.
+            cattleList = new();
+            cattleLoadFailed = true;
         }
         finally
         {
             loadingCattle = false;
             Console.WriteLine($"[EstablishmentDetail] LoadCattle completed");
         }
-    }
-
-    private List<CattleDto> GetMockCattle()
-    {
-        var random = new Random(Id);
-        var count = establishment?.CattleCount ?? random.Next(5, 15);
-        var genders = new[] { "Macho", "Hembra" };
-        var origins = new[] { "Angus", "Hereford", "Brahman", "Charolais" };
-        var list = new List<CattleDto>();
-
-        for (int i = 1; i <= count; i++)
-        {
-            list.Add(new CattleDto
-            {
-                Id = Id * 100 + i,
-                Caravan = $"A{Id:D2}{i:D3}",
-                EstablishmentId = Id,
-                EstablishmentName = establishment?.Name,
-                Gender = genders[random.Next(genders.Length)],
-                Weight = random.Next(250, 650),
-                Origin = origins[random.Next(origins.Length)],
-                GDM = Math.Round((decimal)(random.NextDouble() * 1.5 + 0.5), 2),
-                Age = random.Next(1, 8)
-            });
-        }
-
-        return list;
     }
 
     private string GetYearsOfOperation()
