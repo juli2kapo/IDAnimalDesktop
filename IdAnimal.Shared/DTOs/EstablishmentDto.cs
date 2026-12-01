@@ -17,7 +17,6 @@ public class EstablishmentDto
     [JsonConverter(typeof(LenientNullableDateTimeConverter))]
     public DateTime? EstablishmentRegisterDate { get; set; }
 
-    [Required(ErrorMessage = "Escribí la provincia.")]
     public string Province { get; set; } = string.Empty;
     public string PostalCode { get; set; } = string.Empty;
     public string Renspa { get; set; } = string.Empty;
