@@ -162,7 +162,7 @@
 
         try
         {
-            var response = await AuthService.LoginAsync(loginRequest);
+            var (response, error) = await AuthService.LoginAsync(loginRequest);
 
             if (response != null)
             {
@@ -176,12 +176,12 @@
             }
             else
             {
-                errorMessage = "Email o contraseña incorrectos";
+                errorMessage = error ?? "No se pudo conectar. Probá de nuevo.";
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            errorMessage = "Error al conectar con el servidor. Por favor, intente nuevamente.";
+            errorMessage = "No se pudo conectar. Probá de nuevo.";
         }
         finally
         {

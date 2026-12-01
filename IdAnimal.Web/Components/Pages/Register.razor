@@ -169,7 +169,7 @@
 
         try
         {
-            var response = await AuthService.RegisterAsync(registerRequest);
+            var (response, error) = await AuthService.RegisterAsync(registerRequest);
 
             if (response != null)
             {
@@ -178,12 +178,12 @@
             }
             else
             {
-                errorMessage = "El email ya está registrado o los datos son inválidos";
+                errorMessage = error ?? "No se pudo conectar. Probá de nuevo.";
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            errorMessage = "Error al conectar con el servidor. Por favor, intente nuevamente.";
+            errorMessage = "No se pudo conectar. Probá de nuevo.";
         }
         finally
         {

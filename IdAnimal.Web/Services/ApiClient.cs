@@ -47,6 +47,39 @@ public class ApiClient
         return await response.Content.ReadFromJsonAsync<T>(ApiJson.Options);
     }
 
+    /// <summary>
+    /// Como GetAsync, pero también devuelve el código HTTP, para distinguir
+    /// "no existe" (404) de "no se pudo cargar" (500, red caída…). Status 0 =
+    /// no hubo respuesta (error de red). Nunca tira por la red.
+    /// </summary>
+    public async Task<(T? Data, int Status)> GetConEstadoAsync<T>(string endpoint)
+    {
+        HttpResponseMessage response;
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
+            await AgregarAuthAsync(request);
+            response = await _httpClient.SendAsync(request);
+        }
+        catch (HttpRequestException)
+        {
+            return (default, 0);
+        }
+        catch (TaskCanceledException)
+        {
+            return (default, 0);
+        }
+
+        var status = (int)response.StatusCode;
+        if (response.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            await HandleUnauthorizedAsync();
+            return (default, status);
+        }
+        if (!response.IsSuccessStatusCode) return (default, status);
+        return (await response.Content.ReadFromJsonAsync<T>(ApiJson.Options), status);
+    }
+
     public async Task<HttpResponseMessage> PostAsync<T>(string endpoint, T data)
     {
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
@@ -116,6 +149,19 @@ public class ApiClient
         }
         return null;
     }
+
+    /// <summary>
+    /// Ok si el backend aceptó; si no, Error trae su mensaje (o null si no
+    /// mandó uno legible: el llamador usa su texto fijo).
+    /// </summary>
+    public static async Task<(bool Ok, string? Error)> ResultadoAsync(HttpResponseMessage response)
+        => response.IsSuccessStatusCode
+            ? (true, null)
+            : (false, await LeerErrorAsync(response));
+
+    /// <summary>"Error al guardar: motivo" o solo "Error al guardar." si no hay motivo.</summary>
+    public static string ConMotivo(string prefijo, string? motivo)
+        => string.IsNullOrWhiteSpace(motivo) ? $"{prefijo}." : $"{prefijo}: {motivo}";
 
     /// <summary>
     /// Pone el Bearer en ESTE request y no en el HttpClient compartido.
