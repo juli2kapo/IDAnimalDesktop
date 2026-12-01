@@ -1,4 +1,6 @@
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using IdAnimal.Shared.DTOs;
 
 namespace IdAnimal.Web.Services;
@@ -22,23 +24,42 @@ public class EstablishmentService
         return await _apiClient.GetAsync<EstablishmentDto>($"/api/v1/establecimientos/{id}");
     }
 
+    /// Como GetByIdAsync, con el código HTTP: 404 = no existe (o no es tuyo),
+    /// cualquier otro fallo = no se pudo cargar.
+    public Task<(EstablishmentDto? Data, int Status)> GetByIdConEstadoAsync(int id)
+        => _apiClient.GetConEstadoAsync<EstablishmentDto>($"/api/v1/establecimientos/{id}");
+
+    /// Campos opcionales: un texto vacío va como null (no como ""), así el
+    /// backend guarda "sin dato" y no un string vacío.
+    private static readonly string[] OpcionalesVacioEsNull = { "province", "postal_code", "renspa" };
+
+    private static JsonObject Cuerpo(EstablishmentDto dto)
+    {
+        var cuerpo = JsonSerializer.SerializeToNode(dto, ApiJson.Options)!.AsObject();
+        foreach (var campo in OpcionalesVacioEsNull)
+        {
+            if (cuerpo[campo] is JsonValue v && v.TryGetValue<string>(out var texto)
+                && string.IsNullOrWhiteSpace(texto))
+                cuerpo[campo] = null;
+        }
+        return cuerpo;
+    }
+
     /// <summary>
     /// Ok = el backend aceptó. Si no, Error trae su mensaje ("Solo el dueño…")
     /// cuando lo manda, para mostrarlo tal cual en vez de un texto genérico.
     /// </summary>
     public async Task<(bool Ok, string? Error)> CreateAsync(EstablishmentDto dto)
-        => await Resultado(await _apiClient.PostAsync("/api/v1/establecimientos", dto));
+        => await Resultado(await _apiClient.PostAsync("/api/v1/establecimientos", Cuerpo(dto)));
 
     public async Task<(bool Ok, string? Error)> UpdateAsync(int id, EstablishmentDto dto)
-        => await Resultado(await _apiClient.PutAsync($"/api/v1/establecimientos/{id}", dto));
+        => await Resultado(await _apiClient.PutAsync($"/api/v1/establecimientos/{id}", Cuerpo(dto)));
 
     public async Task<(bool Ok, string? Error)> DeleteAsync(int id)
         => await Resultado(await _apiClient.DeleteAsync($"/api/v1/establecimientos/{id}"));
 
-    private static async Task<(bool Ok, string? Error)> Resultado(HttpResponseMessage response)
-        => response.IsSuccessStatusCode
-            ? (true, null)
-            : (false, await ApiClient.LeerErrorAsync(response));
+    private static Task<(bool Ok, string? Error)> Resultado(HttpResponseMessage response)
+        => ApiClient.ResultadoAsync(response);
 
     // ── Personas y código QR (solo el dueño) ─────────────────────────────
 
@@ -69,16 +90,10 @@ public class EstablishmentService
     }
 
     /// <summary><paramref name="role"/>: "encargado" o "peon".</summary>
-    public async Task<bool> SetRolAsync(int id, int userId, string role)
-    {
-        var response = await _apiClient.PutAsync(
-            $"/api/v1/establecimientos/{id}/miembros/{userId}", new { role });
-        return response.IsSuccessStatusCode;
-    }
+    public async Task<(bool Ok, string? Error)> SetRolAsync(int id, int userId, string role)
+        => await Resultado(await _apiClient.PutAsync(
+            $"/api/v1/establecimientos/{id}/miembros/{userId}", new { role }));
 
-    public async Task<bool> QuitarMiembroAsync(int id, int userId)
-    {
-        var response = await _apiClient.DeleteAsync($"/api/v1/establecimientos/{id}/miembros/{userId}");
-        return response.IsSuccessStatusCode;
-    }
+    public async Task<(bool Ok, string? Error)> QuitarMiembroAsync(int id, int userId)
+        => await Resultado(await _apiClient.DeleteAsync($"/api/v1/establecimientos/{id}/miembros/{userId}"));
 }

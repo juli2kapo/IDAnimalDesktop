@@ -55,6 +55,18 @@
             </div>
         </div>
     }
+    else if (establishment == null && !establishmentNotFound)
+    {
+        @* Sin datos de ejemplo: un establecimiento inventado con este Id dejaba
+           editar y borrar sobre el real. *@
+        <div class="empty-state">
+            <i class="bi bi-exclamation-triangle" style="font-size: 48px; color: var(--accent-orange);"></i>
+            <h3>No se pudo cargar. Probá de nuevo.</h3>
+            <button class="btn btn-primary" @onclick="Reintentar">
+                <i class="bi bi-arrow-clockwise"></i> Reintentar
+            </button>
+        </div>
+    }
     else if (establishment == null)
     {
         <div class="alert alert-danger">
@@ -352,6 +364,7 @@
                     <button type="button" class="btn-close" @onclick="HideEditModal"></button>
                 </div>
                 <EditForm Model="@editModel" OnValidSubmit="@UpdateEstablishment">
+                    <DataAnnotationsValidator />
                     <div class="modal-body">
                         @if (!string.IsNullOrEmpty(editModalError))
                         {
@@ -361,10 +374,12 @@
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Nombre *</label>
                                 <InputText class="form-control" @bind-Value="editModel.Name" />
+                                <ValidationMessage For="@(() => editModel.Name)" />
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Provincia *</label>
                                 <InputText class="form-control" @bind-Value="editModel.Province" />
+                                <ValidationMessage For="@(() => editModel.Province)" />
                             </div>
                         </div>
                         <div class="row">
@@ -782,6 +797,9 @@
     private EstablishmentDto? establishment;
     private List<CattleDto> cattleList = new();
     private bool isLoading = true;
+    /// El servidor dijo 404: no existe o no es de este usuario. Si es false y
+    /// establishment es null, la carga falló (red, 500) y se ofrece reintentar.
+    private bool establishmentNotFound;
     private bool loadingCattle = false;
     private bool cattleLoadFailed = false;
     private bool isSaving = false;
@@ -824,7 +842,19 @@
     protected override async Task OnInitializedAsync()
     {
         Console.WriteLine($"[EstablishmentDetail] OnInitializedAsync called for establishment ID: {Id}");
+        await CargarTodo();
+    }
+
+    private async Task Reintentar()
+    {
+        errorMessage = null;
+        await CargarTodo();
+    }
+
+    private async Task CargarTodo()
+    {
         await LoadEstablishment();
+        if (establishment == null) return;
         if (establishment?.Role == "owner")
         {
             await LoadPersonas();
@@ -921,9 +951,10 @@
         personasError = null;
         try
         {
-            if (!await EstablishmentService.SetRolAsync(Id, m.UserId, role))
+            var (ok, motivo) = await EstablishmentService.SetRolAsync(Id, m.UserId, role);
+            if (!ok)
             {
-                personasError = "No se pudo cambiar el rol.";
+                personasError = ApiClient.ConMotivo("No se pudo cambiar el rol", motivo);
             }
         }
         catch (Exception ex)
@@ -946,9 +977,10 @@
         personasError = null;
         try
         {
-            if (!await EstablishmentService.QuitarMiembroAsync(Id, m.UserId))
+            var (quitado, motivo) = await EstablishmentService.QuitarMiembroAsync(Id, m.UserId);
+            if (!quitado)
             {
-                personasError = "No se pudo quitar a la persona.";
+                personasError = ApiClient.ConMotivo("No se pudo quitar a la persona", motivo);
             }
         }
         catch (Exception ex)
@@ -962,12 +994,14 @@
     private async Task LoadEstablishment()
     {
         isLoading = true;
+        establishmentNotFound = false;
         Console.WriteLine($"[EstablishmentDetail] LoadEstablishment started for ID: {Id}");
 
         try
         {
-            Console.WriteLine($"[EstablishmentDetail] Calling EstablishmentService.GetByIdAsync({Id})");
-            establishment = await EstablishmentService.GetByIdAsync(Id);
+            var (data, status) = await EstablishmentService.GetByIdConEstadoAsync(Id);
+            establishment = data;
+            establishmentNotFound = data == null && status == 404;
 
             if (establishment != null)
             {
@@ -981,33 +1015,13 @@
         catch (Exception ex)
         {
             Console.WriteLine($"[EstablishmentDetail] Exception in LoadEstablishment: {ex.GetType().Name} - {ex.Message}");
-            errorMessage = "Error al cargar los datos. Mostrando datos de ejemplo.";
-            establishment = GetMockEstablishment(Id);
-            Console.WriteLine($"[EstablishmentDetail] Loaded mock data for establishment ID: {Id}");
+            establishment = null;
         }
         finally
         {
             isLoading = false;
             Console.WriteLine($"[EstablishmentDetail] LoadEstablishment completed. isLoading = false");
         }
-    }
-
-    private EstablishmentDto GetMockEstablishment(int id)
-    {
-        var random = new Random(id);
-        var provinces = new[] { "Buenos Aires", "Santa Fe", "Córdoba", "Entre Ríos", "La Pampa" };
-
-        return new EstablishmentDto
-        {
-            Id = id,
-            Name = $"Establecimiento {id}",
-            Province = provinces[random.Next(provinces.Length)],
-            PostalCode = (3000 + random.Next(5000)).ToString(),
-            Renspa = $"{random.Next(10, 30)}-{random.Next(1, 10)}-{random.Next(10000, 99999)}",
-            CattleCount = random.Next(50, 300),
-            RegisterDate = DateTime.Now.AddMonths(-random.Next(1, 24)),
-            EstablishmentRegisterDate = DateTime.Now.AddYears(-random.Next(1, 10))
-        };
     }
 
     private async Task LoadCattle()

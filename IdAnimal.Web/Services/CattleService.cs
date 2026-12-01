@@ -47,10 +47,11 @@ public class CattleService
         return cuerpo;
     }
 
-    public async Task<bool> CreateAsync(CattleDto dto)
+    /// Ok = el backend aceptó; si no, Error trae su motivo (o null).
+    public async Task<(bool Ok, string? Error)> CreateAsync(CattleDto dto)
     {
         var response = await _apiClient.PostAsync("/api/v1/ganado", CuerpoParaGuardar(dto));
-        return response.IsSuccessStatusCode;
+        return await ApiClient.ResultadoAsync(response);
     }
 
     /// Campos que el PUT /ganado/{id} aplica con exclude_unset: una clave
@@ -70,7 +71,7 @@ public class CattleService
     /// se pisa lo que la app sincronizó mientras tanto. Caravana, nombre, peso,
     /// origen, edad, sexo y GDM el backend los pisa siempre (vengan o no), así
     /// que van siempre.
-    public async Task<bool> UpdateAsync(int id, CattleDto dto, CattleDto cargado)
+    public async Task<(bool Ok, string? Error)> UpdateAsync(int id, CattleDto dto, CattleDto cargado)
     {
         // TODO: el GET devuelve peso_efectivo (el último pesaje) cuando la
         // columna weight es null; al mandarlo acá queda fijado en la columna.
@@ -82,7 +83,7 @@ public class CattleService
                 cuerpo.Remove(campo);
         }
         var response = await _apiClient.PutAsync($"/api/v1/ganado/{id}", cuerpo);
-        return response.IsSuccessStatusCode;
+        return await ApiClient.ResultadoAsync(response);
     }
 
     /// Copia profunda (para guardar el estado cargado antes de editar).
@@ -90,13 +91,13 @@ public class CattleService
         => JsonSerializer.Deserialize<CattleDto>(
             JsonSerializer.Serialize(dto, ApiJson.Options), ApiJson.Options)!;
 
-    public async Task<bool> DeleteAsync(int id)
+    public async Task<(bool Ok, string? Error)> DeleteAsync(int id)
     {
         var response = await _apiClient.DeleteAsync($"/api/v1/ganado/{id}");
-        return response.IsSuccessStatusCode;
+        return await ApiClient.ResultadoAsync(response);
     }
 
-    public async Task<bool> UploadImageAsync(string? cattleId, IBrowserFile file, string imageType)
+    public async Task<(bool Ok, string? Error)> UploadImageAsync(string? cattleId, IBrowserFile file, string imageType)
     {
         long maxFileSize = 1024 * 1024 * 5; // 5MB
 
@@ -114,14 +115,17 @@ public class CattleService
 
             var response = await _apiClient.PostContentAsync(
                 "/api/v1/ganado/upload-imagen", content);
-            var text = await response.Content.ReadAsStringAsync();
-            Console.WriteLine(text);
-            return response.IsSuccessStatusCode;
+            return await ApiClient.ResultadoAsync(response);
+        }
+        catch (IOException)
+        {
+            // OpenReadStream corta cuando el archivo pasa el máximo.
+            return (false, "el archivo es muy grande (máximo 5 MB)");
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Service Upload Error: {ex.Message}");
-            return false;
+            return (false, "no se pudo conectar con el servidor");
         }
     }
 }

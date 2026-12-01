@@ -4,6 +4,9 @@ public class CattleDto
 {
     public int Id { get; set; }
     public string? GlobalId { get; set; }
+    /// <summary>Caravana electrónica (EID) que carga la app. La web no la edita:
+    /// en el PUT el backend conserva la actual si viene vacía o igual.</summary>
+    public string? Eid { get; set; }
     public string Caravan { get; set; } = string.Empty;
     public string? Name { get; set; }
     public decimal? Weight { get; set; }

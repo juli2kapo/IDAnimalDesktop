@@ -11,7 +11,7 @@
 <div class="page-container">
     <div class="page-header">
         <h1>Establecimientos</h1>
-        <button class="btn btn-primary" @onclick="ShowAddModal">
+        <button class="btn btn-primary" @onclick="ShowAddModal" disabled="@(isLoading || loadFailed)">
             Nuevo Establecimiento
         </button>
     </div>
@@ -38,6 +38,18 @@
             <div class="spinner-border" role="status">
                 <span class="visually-hidden">Cargando...</span>
             </div>
+        </div>
+    }
+    else if (loadFailed)
+    {
+        @* Sin datos de ejemplo: tenían Ids inventados que se podían editar y
+           borrar encima de establecimientos reales. *@
+        <div class="empty-state">
+            <i class="bi bi-exclamation-triangle empty-state-icon"></i>
+            <h3>No se pudo cargar. Probá de nuevo.</h3>
+            <button class="btn btn-primary" @onclick="LoadEstablishments">
+                <i class="bi bi-arrow-clockwise"></i> Reintentar
+            </button>
         </div>
     }
     else if (establishments == null || !establishments.Any())
@@ -111,6 +123,7 @@
                     <button type="button" class="btn-close" @onclick="HideModal"></button>
                 </div>
                 <EditForm Model="@currentEstablishment" OnValidSubmit="@SaveEstablishment">
+                    <DataAnnotationsValidator />
                     <div class="modal-body">
                         @if (!string.IsNullOrEmpty(modalError))
                         {
@@ -119,10 +132,12 @@
                         <div class="mb-3">
                             <label class="form-label">Nombre *</label>
                             <InputText class="form-control" @bind-Value="currentEstablishment.Name" />
+                            <ValidationMessage For="@(() => currentEstablishment.Name)" />
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Provincia *</label>
                             <InputText class="form-control" @bind-Value="currentEstablishment.Province" />
+                            <ValidationMessage For="@(() => currentEstablishment.Province)" />
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Código Postal</label>
@@ -374,6 +389,8 @@
     private EstablishmentDto currentEstablishment = new();
     private EstablishmentDto? establishmentToDelete;
     private bool isLoading = true;
+    /// La carga falló (no es lo mismo que "no hay establecimientos").
+    private bool loadFailed;
     private bool isSaving = false;
     private bool showModal = false;
     private bool showDeleteConfirm = false;
@@ -392,81 +409,23 @@
     private async Task LoadEstablishments()
     {
         isLoading = true;
+        loadFailed = false;
         try
         {
+            // GetAsync devuelve null si el pedido falló (no 2xx).
             establishments = await EstablishmentService.GetAllAsync();
+            loadFailed = establishments == null;
         }
         catch (Exception ex)
         {
-            errorMessage = "Error al cargar los establecimientos. Mostrando datos de ejemplo.";
-            establishments = GetMockEstablishments();
+            Console.WriteLine($"[Establishments] LoadEstablishments: {ex.Message}");
+            establishments = null;
+            loadFailed = true;
         }
         finally
         {
             isLoading = false;
         }
-    }
-
-    private List<EstablishmentDto> GetMockEstablishments()
-    {
-        return new List<EstablishmentDto>
-        {
-            new EstablishmentDto
-            {
-                Id = 1,
-                Name = "Estancia La Pampa",
-                Province = "Buenos Aires",
-                PostalCode = "7000",
-                Renspa = "22-1-12345",
-                CattleCount = 150,
-                RegisterDate = DateTime.Now.AddMonths(-6),
-                EstablishmentRegisterDate = DateTime.Now.AddYears(-2)
-            },
-            new EstablishmentDto
-            {
-                Id = 2,
-                Name = "Campo El Ombú",
-                Province = "Santa Fe",
-                PostalCode = "3000",
-                Renspa = "21-2-67890",
-                CattleCount = 85,
-                RegisterDate = DateTime.Now.AddMonths(-3),
-                EstablishmentRegisterDate = DateTime.Now.AddYears(-1)
-            },
-            new EstablishmentDto
-            {
-                Id = 3,
-                Name = "Hacienda Los Teros",
-                Province = "Córdoba",
-                PostalCode = "5000",
-                Renspa = "14-3-24680",
-                CattleCount = 220,
-                RegisterDate = DateTime.Now.AddMonths(-12),
-                EstablishmentRegisterDate = DateTime.Now.AddYears(-5)
-            },
-            new EstablishmentDto
-            {
-                Id = 4,
-                Name = "Establecimiento San Jorge",
-                Province = "Entre Ríos",
-                PostalCode = "3200",
-                Renspa = "08-1-13579",
-                CattleCount = 42,
-                RegisterDate = DateTime.Now.AddMonths(-1),
-                EstablishmentRegisterDate = DateTime.Now.AddMonths(-8)
-            },
-            new EstablishmentDto
-            {
-                Id = 5,
-                Name = "Rancho Grande",
-                Province = "La Pampa",
-                PostalCode = "6300",
-                Renspa = "16-5-98765",
-                CattleCount = 178,
-                RegisterDate = DateTime.Now.AddMonths(-9),
-                EstablishmentRegisterDate = DateTime.Now.AddYears(-3)
-            }
-        };
     }
 
     private void NavigateToEstablishmentDetail(int establishmentId)

@@ -8,6 +8,8 @@ public class CattleDetailDto
 {
     public int Id { get; set; }
     public string? GlobalId { get; set; }
+    /// <summary>Caravana electrónica (EID) que carga la app.</summary>
+    public string? Eid { get; set; }
     public string Caravan { get; set; } = string.Empty;
     public string? Name { get; set; }
     public decimal? Weight { get; set; }
@@ -17,6 +19,12 @@ public class CattleDetailDto
     public decimal? GDM { get; set; }
     public int EstablishmentId { get; set; }
     public string? EstablishmentName { get; set; }
+    /// <summary>Fotos Snout y Full no excluidas (las que sincroniza la app).</summary>
+    public int ImageCount { get; set; }
+    /// <summary>Todas las fotos no excluidas, incluida la caravana.</summary>
+    public int? PhotoCount { get; set; }
+    public int VideoCount { get; set; }
+    public string? MainImageUrl { get; set; }
     public List<CattleImageDto> Images { get; set; } = new();
     public List<CattleFullImageDto> FullImages { get; set; } = new();
     public List<CattleVideoDto> Videos { get; set; } = new();

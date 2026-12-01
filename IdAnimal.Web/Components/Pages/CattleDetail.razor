@@ -241,6 +241,10 @@
                         </div>
                     }
                     <div class="ca-attr">
+                        <div class="ca-attr-label">Caravana electrónica</div>
+                        <div class="ca-attr-value">@(string.IsNullOrWhiteSpace(cattle.Eid) ? "—" : cattle.Eid)</div>
+                    </div>
+                    <div class="ca-attr">
                         <div class="ca-attr-label">RENSPA</div>
                         <div class="ca-attr-value">@(establishmentRenspa ?? "—")</div>
                     </div>
@@ -361,10 +365,18 @@
                 </div>
                 <EditForm Model="@cattle" OnValidSubmit="@UpdateCattle">
                     <div class="modal-body">
+                        @if (!string.IsNullOrEmpty(editError))
+                        {
+                            <div class="alert alert-danger" role="alert">@editError</div>
+                        }
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Caravana *</label>
                                 <InputText class="form-control" @bind-Value="cattle.Caravan" />
+                                @if (faltaCaravana)
+                                {
+                                    <div class="validation-message">Escribí la caravana.</div>
+                                }
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Peso (kg)</label>
@@ -1262,7 +1274,12 @@
     /// El animal tal como vino del servidor (copia aparte de `cattle`, que el
     /// modal edita): al guardar se manda solo lo que cambió respecto de esto.
     private CattleDto? cattleCargado;
-    private string imageType = "snout";
+    // Tiene que coincidir con un <option> (Snout/Full/Caravan): con "snout"
+    // el select mostraba "Hocico" pero subía con un tipo que no existe.
+    private string imageType = "Snout";
+    /// Error de guardar la edición, mostrado DENTRO del modal.
+    private string? editError;
+    private bool faltaCaravana;
     private bool isSaving = false;
     private bool showEditModal = false;
     private bool showDeleteConfirmModal = false;
@@ -1300,7 +1317,6 @@
         // disponible una vez que la conexión SignalR/JS está activa. Si lo hiciéramos en
         // OnInitializedAsync, el token sería null en pre-render y la API devolvería 401/404.
         if (!firstRender) return;
-        Console.WriteLine($"[CattleDetail] OnAfterRenderAsync first render for cattle ID: {Id}");
         await LoadCattle();
         StateHasChanged();
     }
@@ -1309,7 +1325,6 @@
     {
         isLoading = true;
         loadFailed = false;
-        Console.WriteLine($"[CattleDetail] LoadCattle started for ID: {Id}");
         // Lo de una carga anterior no vale si esta falla (no se edita encima de
         // datos viejos).
         cattle = null;
@@ -1317,18 +1332,14 @@
 
         try
         {
-            Console.WriteLine($"[CattleDetail] Calling CattleService.GetByIdAsync({Id})");
             var detailDto = await CattleService.GetByIdAsync(Id);
-            Console.WriteLine("detailDto");
-            var str = Newtonsoft.Json.JsonConvert.SerializeObject(detailDto);
-            Console.WriteLine(str);
             if (detailDto != null)
             {
-                Console.WriteLine($"[CattleDetail] Successfully received data for cattle: {detailDto.Caravan}");
                 cattle = new CattleDto
                 {
                     Id = detailDto.Id,
                     GlobalId = detailDto.GlobalId,
+                    Eid = detailDto.Eid,
                     Caravan = detailDto.Caravan,
                     Name = detailDto.Name,
                     Weight = detailDto.Weight,
@@ -1339,11 +1350,12 @@
                     GDM = detailDto.GDM,
                     EstablishmentId = detailDto.EstablishmentId,
                     EstablishmentName = detailDto.EstablishmentName,
-                    // GET /ganado/{id} manda image_count = 0 y main_image_url = null
-                    // (no los calcula, solo el listado lo hace): se derivan de images[].
-                    ImageCount = detailDto.Images?.Count ?? 0,
-                    VideoCount = detailDto.Videos?.Count ?? 0,
-                    MainImageUrl = PrimeraImagen(detailDto.Images),
+                    // Contadores y foto principal: los calcula el servidor (igual
+                    // que en el listado). CattleService nunca los manda de vuelta.
+                    ImageCount = detailDto.ImageCount,
+                    PhotoCount = detailDto.PhotoCount,
+                    VideoCount = detailDto.VideoCount,
+                    MainImageUrl = detailDto.MainImageUrl ?? PrimeraImagen(detailDto.Images),
                     CustomData = detailDto.CustomData,
                     BirthDate = detailDto.BirthDate,
                     SanitaryHistory = detailDto.SanitaryHistory,
@@ -1415,17 +1427,11 @@
                     // Sin RENSPA, la card muestra "—"
                 }
 
-                Console.WriteLine($"[CattleDetail] Cattle DTO created successfully");
-            }
-            else
-            {
-                Console.WriteLine($"[CattleDetail] API returned null for cattle ID: {Id}");
             }
         }
         catch (Exception ex)
         {
             Console.WriteLine($"[CattleDetail] Exception in LoadCattle: {ex.GetType().Name} - {ex.Message}");
-            Console.WriteLine($"[CattleDetail] Stack trace: {ex.StackTrace}");
             cattle = null;
             cattleCargado = null;
         }
@@ -1433,7 +1439,6 @@
         {
             isLoading = false;
             loadFailed = cattle == null;
-            Console.WriteLine($"[CattleDetail] LoadCattle completed. isLoading = false");
         }
     }
 
@@ -1501,12 +1506,16 @@
     private void ShowEditModal()
     {
         if (cattle == null || cattleCargado == null) return;
+        editError = null;
+        faltaCaravana = false;
         showEditModal = true;
     }
 
     private void HideEditModal()
     {
         showEditModal = false;
+        editError = null;
+        faltaCaravana = false;
     }
 
     /// Cancelar descarta lo tocado en el modal (edita `cattle` directo): si no,
@@ -1548,13 +1557,17 @@
         // Sin el estado cargado no se sabe qué cambió: no se guarda.
         if (cattle == null || cattleCargado == null) return;
 
+        editError = null;
+        faltaCaravana = string.IsNullOrWhiteSpace(cattle.Caravan);
+        if (faltaCaravana) return;
+
         isSaving = true;
         errorMessage = null;
         successMessage = null;
 
         try
         {
-            var success = await CattleService.UpdateAsync(cattle.Id, cattle, cattleCargado);
+            var (success, motivo) = await CattleService.UpdateAsync(cattle.Id, cattle, cattleCargado);
             if (success)
             {
                 successMessage = "Animal actualizado correctamente";
@@ -1563,12 +1576,12 @@
             }
             else
             {
-                errorMessage = "Error al actualizar el animal";
+                editError = ApiClient.ConMotivo("Error al guardar", motivo);
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            errorMessage = "Error al conectar con el servidor";
+            editError = "No se pudo conectar. Probá de nuevo.";
         }
         finally
         {
@@ -1586,19 +1599,21 @@
 
         try
         {
-            var success = await CattleService.DeleteAsync(cattle.Id);
+            var (success, motivo) = await CattleService.DeleteAsync(cattle.Id);
             if (success)
             {
                 Navigation.NavigateTo("/animales");
             }
             else
             {
-                errorMessage = "Error al eliminar el animal";
+                showDeleteConfirmModal = false;
+                errorMessage = ApiClient.ConMotivo("Error al eliminar", motivo);
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            errorMessage = "Error al conectar con el servidor";
+            showDeleteConfirmModal = false;
+            errorMessage = "No se pudo conectar. Probá de nuevo.";
         }
         finally
         {
@@ -1666,6 +1681,8 @@
         uploadStatus = null;
         int successCount = 0;
         int total = selectedFiles.Count;
+        // Motivo del primer fallo que dio el servidor, para mostrarlo.
+        string? primerMotivo = null;
 
         try
         {
@@ -1675,11 +1692,15 @@
                 uploadStatus = $"Subiendo {i + 1} de {total}: {file.Name}...";
                 StateHasChanged(); // Force UI to update text
 
-                var success = await CattleService.UploadImageAsync(cattle.GlobalId, file, imageType);
+                var (success, motivo) = await CattleService.UploadImageAsync(cattle.GlobalId, file, imageType);
 
                 if (success)
                 {
                     successCount++;
+                }
+                else
+                {
+                    primerMotivo ??= motivo;
                 }
             }
 
@@ -1691,7 +1712,8 @@
             }
             else
             {
-                uploadError = $"Se completaron {successCount} de {total} subidas. Algunas fallaron.";
+                uploadError = $"Se subieron {successCount} de {total}. "
+                    + ApiClient.ConMotivo("Error al subir", primerMotivo);
                 if (successCount > 0) await LoadCattle();
             }
         }

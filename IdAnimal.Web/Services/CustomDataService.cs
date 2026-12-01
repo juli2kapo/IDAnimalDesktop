@@ -21,21 +21,12 @@ public class CustomDataService
         return await _apiClient.GetAsync<CustomDataColumnDto>($"/api/v1/datos-custom/{id}");
     }
 
-    public async Task<bool> CreateColumnAsync(CustomDataColumnDto column)
-    {
-        var response = await _apiClient.PostAsync("/api/v1/datos-custom", column);
-        return response.IsSuccessStatusCode;
-    }
+    public async Task<(bool Ok, string? Error)> CreateColumnAsync(CustomDataColumnDto column)
+        => await ApiClient.ResultadoAsync(await _apiClient.PostAsync("/api/v1/datos-custom", column));
 
-    public async Task<bool> UpdateColumnAsync(int id, CustomDataColumnDto column)
-    {
-        var response = await _apiClient.PutAsync($"/api/v1/datos-custom/{id}", column);
-        return response.IsSuccessStatusCode;
-    }
+    public async Task<(bool Ok, string? Error)> UpdateColumnAsync(int id, CustomDataColumnDto column)
+        => await ApiClient.ResultadoAsync(await _apiClient.PutAsync($"/api/v1/datos-custom/{id}", column));
 
-    public async Task<bool> DeleteColumnAsync(int id)
-    {
-        var response = await _apiClient.DeleteAsync($"/api/v1/datos-custom/{id}");
-        return response.IsSuccessStatusCode;
-    }
+    public async Task<(bool Ok, string? Error)> DeleteColumnAsync(int id)
+        => await ApiClient.ResultadoAsync(await _apiClient.DeleteAsync($"/api/v1/datos-custom/{id}"));
 }

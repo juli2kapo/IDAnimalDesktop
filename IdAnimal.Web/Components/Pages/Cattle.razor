@@ -10,7 +10,7 @@
 <div class="page-container">
     <div class="page-header">
         <h1>Ganado</h1>
-        <button class="btn btn-primary" @onclick="ShowAddModal">
+        <button class="btn btn-primary" @onclick="ShowAddModal" disabled="@(isLoading || loadFailed)">
             Nuevo Animal
         </button>
     </div>
@@ -68,7 +68,7 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label">Buscar Caravana</label>
-                <input type="text" class="form-control" placeholder="Ej: A123" value="@searchCaravan" @oninput="OnSearchCaravanInput" />
+                <input type="text" class="form-control" placeholder="Caravana o electrónica" value="@searchCaravan" @oninput="OnSearchCaravanInput" />
             </div>
             <div class="col-md-2">
                 <label class="form-label">&nbsp;</label>
@@ -231,10 +231,16 @@
                 </div>
                 <EditForm Model="@currentCattle" OnValidSubmit="@SaveCattle">
                     <div class="modal-body">
+                        @if (!string.IsNullOrEmpty(modalError))
+                        {
+                            <div class="alert alert-danger" role="alert">@modalError</div>
+                        }
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Establecimiento *</label>
-                                <select class="form-select" @bind="currentCattle.EstablishmentId">
+                                @* Al editar no se puede mover de establecimiento: el
+                                   backend ignora establishment_id en el PUT. *@
+                                <select class="form-select" @bind="currentCattle.EstablishmentId" disabled="@isEditMode">
                                     <option value="0">Seleccione...</option>
                                     @if (establishments != null)
                                     {
@@ -244,10 +250,22 @@
                                         }
                                     }
                                 </select>
+                                @if (isEditMode)
+                                {
+                                    <div class="form-text">El establecimiento no se puede cambiar.</div>
+                                }
+                                @if (faltaEstablecimiento)
+                                {
+                                    <div class="validation-message">Elegí un establecimiento.</div>
+                                }
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">Caravana *</label>
                                 <InputText class="form-control" @bind-Value="currentCattle.Caravan" />
+                                @if (faltaCaravana)
+                                {
+                                    <div class="validation-message">Escribí la caravana.</div>
+                                }
                             </div>
                         </div>
                         <div class="row">
@@ -695,6 +713,11 @@
     private bool showModal = false;
     private bool showDeleteConfirm = false;
     private bool isEditMode = false;
+    /// Error de guardar, mostrado DENTRO del modal (el de la página queda
+    /// tapado por el fondo oscuro).
+    private string? modalError;
+    private bool faltaCaravana;
+    private bool faltaEstablecimiento;
     private string? errorMessage;
     private string? successMessage;
 
@@ -746,7 +769,8 @@
             cattleList = await cattleTask;
             establishments = await establishmentsTask;
             // GetAllAsync devuelve null si el servidor respondió con error.
-            loadFailed = cattleList == null;
+            // Sin establecimientos tampoco se puede dar de alta ni filtrar.
+            loadFailed = cattleList == null || establishments == null;
 
             ApplyFiltersAndPagination();
         }
@@ -819,7 +843,10 @@
 
         if (!string.IsNullOrWhiteSpace(searchCaravan))
         {
-            query = query.Where(c => c.Caravan.Contains(searchCaravan, StringComparison.OrdinalIgnoreCase));
+            // Caravana visual o electrónica (EID).
+            query = query.Where(c =>
+                c.Caravan.Contains(searchCaravan, StringComparison.OrdinalIgnoreCase)
+                || (c.Eid?.Contains(searchCaravan, StringComparison.OrdinalIgnoreCase) ?? false));
         }
 
         filteredCattleList = query.ToList();
@@ -894,6 +921,7 @@
         currentCattle = new CattleDto();
         editCargado = null;
         isEditMode = false;
+        LimpiarErroresModal();
         showModal = true;
     }
 
@@ -903,6 +931,7 @@
         {
             Id = cattle.Id,
             GlobalId = cattle.GlobalId,
+            Eid = cattle.Eid,
             EstablishmentId = cattle.EstablishmentId,
             Age = cattle.Age,
             Caravan = cattle.Caravan,
@@ -931,6 +960,7 @@
         };
         editCargado = CattleService.Copiar(cattle);
         isEditMode = true;
+        LimpiarErroresModal();
         showModal = true;
     }
 
@@ -939,10 +969,24 @@
         showModal = false;
         currentCattle = new();
         editCargado = null;
+        LimpiarErroresModal();
+    }
+
+    private void LimpiarErroresModal()
+    {
+        modalError = null;
+        faltaCaravana = false;
+        faltaEstablecimiento = false;
     }
 
     private async Task SaveCattle()
     {
+        LimpiarErroresModal();
+        faltaCaravana = string.IsNullOrWhiteSpace(currentCattle.Caravan);
+        // Al editar el establecimiento no cambia (el selector está bloqueado).
+        faltaEstablecimiento = !isEditMode && currentCattle.EstablishmentId <= 0;
+        if (faltaCaravana || faltaEstablecimiento) return;
+
         isSaving = true;
         errorMessage = null;
         successMessage = null;
@@ -950,16 +994,17 @@
         try
         {
             bool success;
+            string? motivo;
             if (isEditMode)
             {
                 // Sin la fila cargada no se sabe qué cambió: no se guarda.
                 if (editCargado == null) return;
-                success = await CattleService.UpdateAsync(currentCattle.Id, currentCattle, editCargado);
+                (success, motivo) = await CattleService.UpdateAsync(currentCattle.Id, currentCattle, editCargado);
                 successMessage = success ? "Animal actualizado correctamente" : null;
             }
             else
             {
-                success = await CattleService.CreateAsync(currentCattle);
+                (success, motivo) = await CattleService.CreateAsync(currentCattle);
                 successMessage = success ? "Animal creado correctamente" : null;
             }
 
@@ -972,12 +1017,12 @@
             }
             else
             {
-                errorMessage = "Error al guardar el animal";
+                modalError = ApiClient.ConMotivo("Error al guardar", motivo);
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            errorMessage = "Error al conectar con el servidor";
+            modalError = "No se pudo conectar. Probá de nuevo.";
         }
         finally
         {
@@ -1001,7 +1046,7 @@
 
         try
         {
-            var success = await CattleService.DeleteAsync(cattleToDelete.Id);
+            var (success, motivo) = await CattleService.DeleteAsync(cattleToDelete.Id);
 
             if (success)
             {
@@ -1013,12 +1058,14 @@
             }
             else
             {
-                errorMessage = "Error al eliminar el animal";
+                showDeleteConfirm = false;
+                errorMessage = ApiClient.ConMotivo("Error al eliminar", motivo);
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            errorMessage = "Error al conectar con el servidor";
+            showDeleteConfirm = false;
+            errorMessage = "No se pudo conectar. Probá de nuevo.";
         }
         finally
         {

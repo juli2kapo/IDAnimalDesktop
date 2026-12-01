@@ -57,7 +57,7 @@
         <div class="card-header">
             <div class="d-flex justify-content-between align-items-center">
                 <h5 class="mb-0">Columnas Personalizadas de Datos</h5>
-                <button class="btn btn-primary btn-sm" @onclick="ShowAddModal">
+                <button class="btn btn-primary btn-sm" @onclick="ShowAddModal" disabled="@(isLoading || loadFailed)">
                     Nueva Columna
                 </button>
             </div>
@@ -89,6 +89,18 @@
                     <div class="spinner-border" role="status">
                         <span class="visually-hidden">Cargando...</span>
                     </div>
+                </div>
+            }
+            else if (loadFailed)
+            {
+                @* Sin datos de ejemplo: los ids 1..7 inventados eran columnas
+                   reales de otro usuario, y editar/borrar actuaba sobre ellas. *@
+                <div class="empty-state-small">
+                    <i class="bi bi-exclamation-triangle empty-state-icon"></i>
+                    <p>No se pudo cargar. Probá de nuevo.</p>
+                    <button class="btn btn-primary btn-sm" @onclick="LoadColumns">
+                        <i class="bi bi-arrow-clockwise"></i> Reintentar
+                    </button>
                 </div>
             }
             else if (columns == null || !columns.Any())
@@ -151,6 +163,10 @@
                 </div>
                 <EditForm Model="@currentColumn" OnValidSubmit="@SaveColumn">
                     <div class="modal-body">
+                        @if (!string.IsNullOrEmpty(modalError))
+                        {
+                            <div class="alert alert-danger">@modalError</div>
+                        }
                         <div class="mb-3">
                             <label class="form-label">Nombre de Columna *</label>
                             <InputText class="form-control" @bind-Value="currentColumn.ColumnName" placeholder="Ej: Raza, Color, etc." />
@@ -193,6 +209,10 @@
                     <button type="button" class="btn-close" @onclick="() => showDeleteConfirm = false"></button>
                 </div>
                 <div class="modal-body">
+                    @if (!string.IsNullOrEmpty(modalError))
+                    {
+                        <div class="alert alert-danger">@modalError</div>
+                    }
                     <p>¿Está seguro que desea eliminar la columna "<strong>@columnToDelete?.ColumnName</strong>"?</p>
                     <div class="alert alert-warning">
                         <i class="bi bi-exclamation-triangle"></i>
@@ -265,6 +285,10 @@
     private CustomDataColumnDto currentColumn = new();
     private CustomDataColumnDto? columnToDelete;
     private bool isLoading = true;
+    /// La carga de columnas falló (no es lo mismo que "no hay columnas").
+    private bool loadFailed;
+    /// Error de guardar/borrar, mostrado dentro del modal abierto.
+    private string? modalError;
     private bool isSaving = false;
     private bool showModal = false;
     private bool showDeleteConfirm = false;
@@ -292,8 +316,14 @@
             // 1. Fetch ALL data
             // Assumed method based on your CattleService logic
             var cattleList = await CattleService.GetAllAsync();
-            
-            if (cattleList == null || !cattleList.Any())
+
+            // null = el pedido falló; distinto de una lista vacía.
+            if (cattleList == null)
+            {
+                reportErrorMessage = "No se pudo cargar el ganado. Probá de nuevo.";
+                return;
+            }
+            if (!cattleList.Any())
             {
                 reportErrorMessage = "No hay ganado registrado para generar el reporte.";
                 return;
@@ -329,14 +359,17 @@
     private async Task LoadColumns()
     {
         isLoading = true;
+        loadFailed = false;
         try
         {
+            // GetAsync devuelve null si el pedido falló (no 2xx).
             columns = await CustomDataService.GetAllColumnsAsync();
+            loadFailed = columns == null;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            errorMessage = "Error al cargar las columnas personalizadas. Mostrando datos de ejemplo.";
-            columns = GetMockColumns();
+            columns = null;
+            loadFailed = true;
         }
         finally
         {
@@ -344,24 +377,11 @@
         }
     }
 
-    private List<CustomDataColumnDto> GetMockColumns()
-    {
-        return new List<CustomDataColumnDto>
-        {
-            new CustomDataColumnDto { Id = 1, ColumnName = "Raza", DataType = "Text" },
-            new CustomDataColumnDto { Id = 2, ColumnName = "Color", DataType = "Text" },
-            new CustomDataColumnDto { Id = 3, ColumnName = "Fecha de Nacimiento", DataType = "Date" },
-            new CustomDataColumnDto { Id = 4, ColumnName = "Vacunado", DataType = "Boolean" },
-            new CustomDataColumnDto { Id = 5, ColumnName = "Número de Partos", DataType = "Number" },
-            new CustomDataColumnDto { Id = 6, ColumnName = "Temperatura", DataType = "Number" },
-            new CustomDataColumnDto { Id = 7, ColumnName = "Observaciones", DataType = "Text" }
-        };
-    }
-
     private void ShowAddModal()
     {
         currentColumn = new CustomDataColumnDto();
         isEditMode = false;
+        modalError = null;
         showModal = true;
     }
 
@@ -374,6 +394,7 @@
             DataType = column.DataType
         };
         isEditMode = true;
+        modalError = null;
         showModal = true;
     }
 
@@ -389,33 +410,28 @@
         errorMessage = null;
         successMessage = null;
 
+        modalError = null;
+
         try
         {
-            bool success;
-            if (isEditMode)
-            {
-                success = await CustomDataService.UpdateColumnAsync(currentColumn.Id, currentColumn);
-                successMessage = success ? "Columna actualizada correctamente" : null;
-            }
-            else
-            {
-                success = await CustomDataService.CreateColumnAsync(currentColumn);
-                successMessage = success ? "Columna creada correctamente" : null;
-            }
+            var (success, motivo) = isEditMode
+                ? await CustomDataService.UpdateColumnAsync(currentColumn.Id, currentColumn)
+                : await CustomDataService.CreateColumnAsync(currentColumn);
 
             if (success)
             {
+                successMessage = isEditMode ? "Columna actualizada correctamente" : "Columna creada correctamente";
                 HideModal();
                 await LoadColumns();
             }
             else
             {
-                errorMessage = "Error al guardar la columna";
+                modalError = ApiClient.ConMotivo("Error al guardar", motivo);
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            errorMessage = "Error al conectar con el servidor";
+            modalError = "No se pudo conectar. Probá de nuevo.";
         }
         finally
         {
@@ -426,6 +442,7 @@
     private void ConfirmDelete(CustomDataColumnDto column)
     {
         columnToDelete = column;
+        modalError = null;
         showDeleteConfirm = true;
     }
 
@@ -437,9 +454,11 @@
         errorMessage = null;
         successMessage = null;
 
+        modalError = null;
+
         try
         {
-            var success = await CustomDataService.DeleteColumnAsync(columnToDelete.Id);
+            var (success, motivo) = await CustomDataService.DeleteColumnAsync(columnToDelete.Id);
 
             if (success)
             {
@@ -449,12 +468,12 @@
             }
             else
             {
-                errorMessage = "Error al eliminar la columna";
+                modalError = ApiClient.ConMotivo("Error al eliminar", motivo);
             }
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            errorMessage = "Error al conectar con el servidor";
+            modalError = "No se pudo conectar. Probá de nuevo.";
         }
         finally
         {
