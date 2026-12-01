@@ -96,4 +96,15 @@ public class EstablishmentService
 
     public async Task<(bool Ok, string? Error)> QuitarMiembroAsync(int id, int userId)
         => await Resultado(await _apiClient.DeleteAsync($"/api/v1/establecimientos/{id}/miembros/{userId}"));
+
+    /// <summary>Personas quitadas que todavía no pueden volver con el QR.</summary>
+    public async Task<List<QuitadoDto>?> GetQuitadosAsync(int id)
+        => await _apiClient.GetAsync<List<QuitadoDto>>($"/api/v1/establecimientos/{id}/quitados");
+
+    /// <summary>
+    /// Deja que una persona quitada vuelva a entrar con el QR (entra como peón).
+    /// No la suma sola: tiene que volver a escanear el código.
+    /// </summary>
+    public async Task<(bool Ok, string? Error)> ReadmitirAsync(int id, int userId)
+        => await Resultado(await _apiClient.DeleteAsync($"/api/v1/establecimientos/{id}/quitados/{userId}"));
 }

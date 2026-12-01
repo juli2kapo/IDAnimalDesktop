@@ -189,6 +189,13 @@
                             {
                                 <div class="alert alert-danger">@personasError</div>
                             }
+                            @if (!string.IsNullOrEmpty(personasOk))
+                            {
+                                <div class="alert alert-success alert-dismissible fade show">
+                                    @personasOk
+                                    <button type="button" class="btn-close" @onclick="() => personasOk = null"></button>
+                                </div>
+                            }
 
                             @if (loadingPersonas)
                             {
@@ -279,6 +286,52 @@
                                             </tbody>
                                         </table>
                                     </div>
+                                </div>
+
+                                <div class="quitados">
+                                    <h6 class="quitados-title">Personas quitadas</h6>
+                                    <p class="quitados-help">
+                                        Las personas que quitaste no pueden volver a entrar con el QR
+                                        hasta que las habilites acá.
+                                    </p>
+                                    @if (quitadosError != null)
+                                    {
+                                        <p class="text-secondary mb-0">@quitadosError</p>
+                                    }
+                                    else if (!quitados.Any())
+                                    {
+                                        <p class="text-secondary mb-0">No hay personas quitadas.</p>
+                                    }
+                                    else
+                                    {
+                                        <ul class="quitados-list">
+                                            @foreach (var q in quitados)
+                                            {
+                                                <li @key="q.UserId">
+                                                    <div class="quitado-info">
+                                                        <div>@(string.IsNullOrWhiteSpace(q.FullName) ? q.Email : q.FullName)</div>
+                                                        @if (!string.IsNullOrWhiteSpace(q.FullName))
+                                                        {
+                                                            <div class="quitado-sub">@EmailLocal(q.Email)<wbr />@EmailDomain(q.Email)</div>
+                                                        }
+                                                        @if (!string.IsNullOrWhiteSpace(q.RemovedAt))
+                                                        {
+                                                            <div class="quitado-sub">Quitado el @FechaAr.Mostrar(q.RemovedAt)</div>
+                                                        }
+                                                    </div>
+                                                    <button class="btn btn-sm btn-outline-primary"
+                                                            @onclick="() => Readmitir(q)"
+                                                            disabled="@(readmitiendo == q.UserId)">
+                                                        @if (readmitiendo == q.UserId)
+                                                        {
+                                                            <span class="spinner-border spinner-border-sm"></span>
+                                                        }
+                                                        Dejar que vuelva a entrar
+                                                    </button>
+                                                </li>
+                                            }
+                                        </ul>
+                                    }
                                 </div>
                             }
                         </div>
@@ -738,6 +791,71 @@
         }
     }
 
+    /* Personas quitadas */
+    .quitados {
+        margin-top: 24px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-color);
+    }
+
+    .quitados-title {
+        color: var(--text-primary);
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+
+    .quitados-help {
+        color: var(--text-secondary);
+        font-size: 14px;
+        margin-bottom: 12px;
+    }
+
+    .quitados-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .quitados-list li {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px 16px;
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .quitados-list li:last-child {
+        border-bottom: none;
+    }
+
+    .quitado-info {
+        min-width: 0;
+        color: var(--text-primary);
+    }
+
+    .quitado-sub {
+        color: var(--text-secondary);
+        font-size: 12px;
+        overflow-wrap: break-word;
+    }
+
+    .quitados .btn-outline-primary {
+        color: var(--accent-orange);
+        border-color: var(--accent-orange);
+    }
+
+    .quitados .btn-outline-primary:hover {
+        background-color: var(--accent-orange);
+        border-color: var(--accent-orange);
+        color: #fff;
+    }
+
+    @@media (max-width: 576px) {
+        .quitados-list .btn { width: 100%; }
+    }
+
     /* "Imprimir" saca solo el QR con el nombre del campo y el texto de ayuda. */
     @@media print {
         body * {
@@ -753,7 +871,8 @@
         .page-container > :not(.personas-row),
         .personas-row .card-header,
         .personas-row .alert,
-        .personas-table {
+        .personas-table,
+        .quitados {
             display: none !important;
         }
 
@@ -817,6 +936,14 @@
     private bool loadingPersonas = false;
     private bool cambiandoCodigo = false;
     private string? personasError;
+    // Aviso de que algo de la tarjeta de personas salió bien (readmitir).
+    private string? personasOk;
+
+    // Personas quitadas (bloqueadas para volver con el QR).
+    private List<QuitadoDto> quitados = new();
+    private string? quitadosError;
+    // UserId del que se está readmitiendo (para el spinner de su botón).
+    private int? readmitiendo;
 
     // Parte de la @key de cada selector de rol. Con value="@m.Role" de una vía,
     // si el PUT falla el rol recargado es el MISMO string que ya tenía el
@@ -867,7 +994,7 @@
         loadingPersonas = true;
         try
         {
-            await Task.WhenAll(LoadQr(), LoadMiembros());
+            await Task.WhenAll(LoadQr(), LoadMiembros(), LoadQuitados());
         }
         finally
         {
@@ -907,6 +1034,62 @@
         {
             Console.WriteLine($"[EstablishmentDetail] No se pudo cargar la lista de personas: {ex.Message}");
             personasError = "No se pudo cargar la lista de personas.";
+        }
+    }
+
+    private async Task LoadQuitados()
+    {
+        try
+        {
+            var lista = await EstablishmentService.GetQuitadosAsync(Id);
+            if (lista == null)
+            {
+                quitadosError = "No se pudo cargar la lista de personas quitadas.";
+                return;
+            }
+            quitados = lista;
+            quitadosError = null;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EstablishmentDetail] No se pudo cargar la lista de quitados: {ex.Message}");
+            quitadosError = "No se pudo cargar la lista de personas quitadas.";
+        }
+    }
+
+    private async Task Readmitir(QuitadoDto q)
+    {
+        var nombre = string.IsNullOrWhiteSpace(q.FullName) ? q.Email : q.FullName;
+        var ok = await JS.InvokeAsync<bool>("confirm",
+            "Va a poder volver a sumarse escaneando el QR del campo. Entra como peón.");
+        if (!ok) return;
+
+        personasError = null;
+        personasOk = null;
+        readmitiendo = q.UserId;
+        try
+        {
+            var (listo, motivo) = await EstablishmentService.ReadmitirAsync(Id, q.UserId);
+            if (listo)
+            {
+                quitados.RemoveAll(x => x.UserId == q.UserId);
+                personasOk = $"Listo: {nombre} puede volver a entrar escaneando el QR del campo.";
+            }
+            else
+            {
+                personasError = ApiClient.ConMotivo("No se pudo habilitar a la persona", motivo);
+                // Si ya no estaba quitada (404), la lista recargada lo refleja.
+                await LoadQuitados();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[EstablishmentDetail] Error al readmitir: {ex.Message}");
+            personasError = "No se pudo habilitar a la persona.";
+        }
+        finally
+        {
+            readmitiendo = null;
         }
     }
 
@@ -971,10 +1154,11 @@
     {
         var nombre = string.IsNullOrWhiteSpace(m.FullName) ? m.Email : m.FullName;
         var ok = await JS.InvokeAsync<bool>("confirm",
-            $"¿Quitar a {nombre} de este establecimiento?");
+            $"¿Quitar a {nombre}? No va a poder volver a entrar con el QR hasta que lo habilites de nuevo desde esta página.");
         if (!ok) return;
 
         personasError = null;
+        personasOk = null;
         try
         {
             var (quitado, motivo) = await EstablishmentService.QuitarMiembroAsync(Id, m.UserId);
@@ -988,7 +1172,8 @@
             Console.WriteLine($"[EstablishmentDetail] Error al quitar a la persona: {ex.Message}");
             personasError = "No se pudo quitar a la persona.";
         }
-        await LoadMiembros();
+        // La persona quitada pasa a la lista de quitados.
+        await Task.WhenAll(LoadMiembros(), LoadQuitados());
     }
 
     private async Task LoadEstablishment()
