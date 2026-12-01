@@ -110,6 +110,43 @@
                 </tbody>
             </table>
         </div>
+
+        @* En el teléfono la tabla se corría de costado y Editar/Eliminar
+           quedaban fuera de la pantalla: abajo de 576px va una tarjeta por
+           establecimiento (la tabla se oculta). *@
+        <div class="est-cards">
+            @foreach (var establishment in establishments)
+            {
+                <div class="est-card" @onclick="() => NavigateToEstablishmentDetail(establishment.Id)">
+                    <div class="est-card-name">@establishment.Name</div>
+                    <dl class="est-card-data">
+                        <div>
+                            <dt>RENSPA</dt>
+                            <dd>@(string.IsNullOrWhiteSpace(establishment.Renspa) ? "—" : establishment.Renspa)</dd>
+                        </div>
+                        <div>
+                            <dt>Provincia</dt>
+                            <dd>@(string.IsNullOrWhiteSpace(establishment.Province) ? "—" : establishment.Province)</dd>
+                        </div>
+                        <div>
+                            <dt>Animales</dt>
+                            <dd><span class="badge">@establishment.CattleCount</span></dd>
+                        </div>
+                    </dl>
+                    @if (establishment.Role == "owner")
+                    {
+                        <div class="est-card-actions" @onclick:stopPropagation="true">
+                            <button class="btn btn-outline-primary" @onclick="() => ShowEditModal(establishment)">
+                                <i class="bi bi-pencil"></i> Editar
+                            </button>
+                            <button class="btn btn-outline-danger" @onclick="() => ConfirmDelete(establishment)">
+                                <i class="bi bi-trash"></i> Eliminar
+                            </button>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
     }
 </div>
 
@@ -381,6 +418,106 @@
         background-color: var(--card-bg);
         border-radius: 8px;
         box-shadow: var(--shadow);
+    }
+
+    /* Tarjetas para el teléfono (ver el comentario en el marcado). */
+    .est-cards {
+        display: none;
+    }
+
+    .est-card {
+        background-color: var(--card-bg);
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        padding: 16px;
+        margin-bottom: 12px;
+        cursor: pointer;
+    }
+
+    .est-card-name {
+        color: var(--accent-orange);
+        font-weight: bold;
+        font-size: 18px;
+        margin-bottom: 10px;
+        overflow-wrap: anywhere;
+    }
+
+    .est-card-data {
+        margin: 0;
+    }
+
+    .est-card-data > div {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    .est-card-data > div:last-child {
+        border-bottom: none;
+    }
+
+    .est-card-data dt {
+        color: var(--text-secondary);
+        font-weight: 600;
+        font-size: 12px;
+        text-transform: uppercase;
+        align-self: center;
+    }
+
+    .est-card-data dd {
+        color: var(--text-primary);
+        margin: 0;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .est-card .badge {
+        background-color: var(--accent-orange) !important;
+        color: #fff !important;
+        font-size: 13px;
+        padding: 5px 10px;
+    }
+
+    .est-card-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 12px;
+    }
+
+    .est-card-actions .btn {
+        width: 100%;
+    }
+
+    .est-card-actions .btn-outline-primary {
+        color: var(--accent-orange);
+        border-color: var(--accent-orange);
+    }
+
+    .est-card-actions .btn-outline-primary:hover {
+        background-color: var(--accent-orange);
+        border-color: var(--accent-orange);
+        color: #fff;
+    }
+
+    .est-card-actions .btn-outline-danger {
+        color: #dc3545;
+        border-color: #dc3545;
+    }
+
+    .est-card-actions .btn-outline-danger:hover {
+        background-color: #dc3545;
+        border-color: #dc3545;
+        color: #fff;
+    }
+
+    @@media (max-width: 575.98px) {
+        .page-container { padding: 16px; }
+        .page-header > .btn { width: 100%; }
+        .table-responsive { display: none; }
+        .est-cards { display: block; }
     }
 </style>
 
