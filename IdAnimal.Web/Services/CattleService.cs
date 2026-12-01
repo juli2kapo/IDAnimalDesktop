@@ -54,27 +54,27 @@ public class CattleService
         return await ApiClient.ResultadoAsync(response);
     }
 
-    /// Campos que el PUT /ganado/{id} aplica con exclude_unset: una clave
-    /// ausente no se toca, un null explícito borra. Son los nombres JSON
-    /// (snake_case de ApiJson.Options) de la ficha extendida y los datos de
-    /// campo (ver CAMPOS_EXTENDIDOS y CAMPOS_DATOS_CAMPO en el backend).
+    /// Campos que el PUT /ganado/{id} aplica solo si vienen (exclude_unset, en
+    /// el backend desde 0982713): una clave ausente no se toca, un null
+    /// explícito borra. Nombres JSON (snake_case de ApiJson.Options).
     private static readonly string[] CamposSoloSiCambian =
     {
+        // Base del animal. El peso que muestra la web es el último pesaje si
+        // la columna está vacía: mandarlo sin cambios lo dejaba fijo.
+        "caravan", "name", "weight", "origin", "age", "gender", "gdm",
+        // Ficha extendida.
         "birth_date", "sanitary_history", "feed_pasture_pct", "feed_feedlot_pct",
         "feed_organic_pct", "weight_progress_pct", "certifications",
+        // Datos de campo (los carga la app).
         "category", "breed", "dentition", "body_condition", "reproductive_status",
     };
 
     /// Guarda la edición de un animal. `cargado` es el animal tal como vino del
-    /// servidor al abrir la pantalla: de la ficha extendida y los datos de
-    /// campo solo se mandan los que el usuario cambió respecto de él, así no
-    /// se pisa lo que la app sincronizó mientras tanto. Caravana, nombre, peso,
-    /// origen, edad, sexo y GDM el backend los pisa siempre (vengan o no), así
-    /// que van siempre.
+    /// servidor al abrir la pantalla: solo se mandan los campos que el usuario
+    /// cambió respecto de él, así no se pisa lo que la app sincronizó mientras
+    /// tanto ni se fija el peso del último pesaje.
     public async Task<(bool Ok, string? Error)> UpdateAsync(int id, CattleDto dto, CattleDto cargado)
     {
-        // TODO: el GET devuelve peso_efectivo (el último pesaje) cuando la
-        // columna weight es null; al mandarlo acá queda fijado en la columna.
         var cuerpo = CuerpoParaGuardar(dto);
         var antes = JsonSerializer.SerializeToNode(cargado, ApiJson.Options)!.AsObject();
         foreach (var campo in CamposSoloSiCambian)
